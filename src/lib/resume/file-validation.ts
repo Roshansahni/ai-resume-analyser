@@ -1,5 +1,7 @@
-export const MAX_RESUME_FILE_SIZE = 5 * 1024 * 1024;
-export const MAX_RESUME_FILE_SIZE_LABEL = "5 MB";
+import { RESUME_UPLOAD_CONFIG } from "@/lib/config/resume";
+
+export const MAX_RESUME_FILE_SIZE = RESUME_UPLOAD_CONFIG.maxFileSizeBytes;
+export const MAX_RESUME_FILE_SIZE_LABEL = `${MAX_RESUME_FILE_SIZE / (1024 * 1024)} MB`;
 export const SUPPORTED_RESUME_FORMATS_LABEL =
   "PDF, DOC, DOCX, TXT, MD, RTF, HTML, HTM, or ODT";
 

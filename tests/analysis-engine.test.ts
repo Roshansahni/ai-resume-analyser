@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { createImprovementRows } from "../src/lib/analysis/improvements";
-import { analyseResume, matchResumeToJob } from "../src/lib/analysis/resume-engine";
+import { analyseResume, calculateAtsScore, matchResumeToJob } from "../src/lib/analysis/resume-engine";
 
 const completeResume = `
   Avery Candidate
@@ -33,6 +33,15 @@ test("analyses a complete resume into bounded, actionable ATS results", () => {
   assert.equal(result.analysisJson.detectedSections.projects, true);
   assert.equal(result.analysisJson.detectedSections.skills, true);
   assert.ok(result.strengths.length > 0);
+});
+
+test("scoring is repeatable, weighted, and does not count dates or phone numbers as achievements", () => {
+  const inputs = { keyword: 100, skill: 0, experience: 0, education: 0, projects: 0, formatting: 0 };
+  assert.equal(calculateAtsScore(inputs), 20);
+  assert.equal(calculateAtsScore({ keyword: 0, skill: 0, experience: 0, education: 0, projects: 0, formatting: 0 }), 0);
+  assert.equal(calculateAtsScore({ keyword: 100, skill: 100, experience: 100, education: 100, projects: 100, formatting: 100 }), 100);
+  assert.deepEqual(Array.from({ length: 5 }, () => analyseResume(completeResume)), Array(5).fill(analyseResume(completeResume)));
+  assert.equal(analyseResume("Experience 2020 - 2024, phone +91 9876543210").analysisJson.measurableAchievements, 0);
 });
 
 test("matches only skills already present in the resume and identifies gaps", () => {

@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { createAiResumeFeedback } from "@/lib/ai/resume-feedback";
+import { classifyResume } from "@/lib/resume/classification";
+import { RESUME_UPLOAD_CONFIG } from "@/lib/config/resume";
 import { createImprovementRows } from "@/lib/analysis/improvements";
 import {
   analyseResume,
@@ -40,6 +42,10 @@ export async function runAtsAnalysis(formData: FormData) {
 
   if (!resume?.raw_text) {
     redirect(analysisUrl(resumeId, "&error=missing-text"));
+  }
+
+  if (!classifyResume(resume.raw_text, RESUME_UPLOAD_CONFIG.resumeConfidenceThreshold).is_resume) {
+    redirect(analysisUrl(resumeId, "&error=not-resume"));
   }
 
   // A resume is immutable after upload, so its deterministic ATS report is
@@ -151,6 +157,10 @@ export async function runJobMatch(formData: FormData) {
 
   if (!resume?.raw_text || !job?.description) {
     redirect(analysisUrl(resumeId, "&error=matching-data"));
+  }
+
+  if (!classifyResume(resume.raw_text, RESUME_UPLOAD_CONFIG.resumeConfidenceThreshold).is_resume) {
+    redirect(analysisUrl(resumeId, "&error=not-resume"));
   }
 
   // Matching is also deterministic for a saved resume/job pair. Reuse an
@@ -294,6 +304,10 @@ export async function generateAiFeedback(formData: FormData) {
 
   if (!resume?.raw_text || !analysis) {
     redirect(analysisUrl(resumeId, `&analysis=${analysisId}&error=ai-failed`));
+  }
+
+  if (!classifyResume(resume.raw_text, RESUME_UPLOAD_CONFIG.resumeConfidenceThreshold).is_resume) {
+    redirect(analysisUrl(resumeId, "&error=not-resume"));
   }
 
   try {

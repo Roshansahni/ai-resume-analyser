@@ -1,0 +1,5 @@
+Course Syllabus: Introduction to Data Analysis
+Course code: DATA 101. Semester: Autumn. Credits: 4.
+Learning outcomes: Students will develop skills in spreadsheet analysis and prepare projects.
+Unit 1: Collecting and cleaning data.
+Unit 2: Presenting evidence and communicating results.

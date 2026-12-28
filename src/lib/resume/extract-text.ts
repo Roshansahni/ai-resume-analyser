@@ -1,6 +1,7 @@
 import { createRequire } from "node:module";
 
 import type { ResumeFileType } from "@/lib/resume/file-validation";
+import { RESUME_UPLOAD_CONFIG } from "@/lib/config/resume";
 
 // The CommonJS entry points avoid an ESM loader hang observed with Node 26
 // while keeping the same parsers in the production application.
@@ -12,8 +13,6 @@ const parseRtf = require("rtf-parser") as typeof import("rtf-parser").default;
 const WordExtractor = require("word-extractor") as typeof import("word-extractor").default;
 const { extractText, getDocumentProxy } = require("unpdf") as typeof import("unpdf");
 
-const MINIMUM_RESUME_TEXT_LENGTH = 30;
-const MAX_EXTRACTED_TEXT_LENGTH = 1_000_000;
 const MAX_ARCHIVE_UNCOMPRESSED_BYTES = 15 * 1024 * 1024;
 
 export class ResumeExtractionError extends Error {}
@@ -26,8 +25,7 @@ function cleanText(value: string) {
     .replace(/[\t\f\v ]+/g, " ")
     .replace(/ *\n */g, "\n")
     .replace(/\n{3,}/g, "\n\n")
-    .trim()
-    .slice(0, MAX_EXTRACTED_TEXT_LENGTH);
+    .trim();
 }
 
 function decodeText(buffer: Buffer) {
@@ -48,7 +46,7 @@ function decodeText(buffer: Buffer) {
 }
 
 function isTextLike(buffer: Buffer) {
-  if (buffer.includes(0)) return false;
+  if (buffer.includes(0) && !buffer.subarray(0, 2).equals(Buffer.from([0xff, 0xfe])) && !buffer.subarray(0, 2).equals(Buffer.from([0xfe, 0xff]))) return false;
   const text = decodeText(buffer);
   if (!text.trim()) return false;
   const printable = [...text].filter((character) => {
@@ -173,14 +171,26 @@ function extractOdtText(buffer: Buffer) {
   return load(withLineBreaks, { xmlMode: true }).root().text();
 }
 
-export async function extractResumeText(fileType: ResumeFileType, buffer: Buffer) {
+export async function extractResumeDocument(fileType: ResumeFileType, buffer: Buffer) {
   try {
     let extractedText = "";
+    let pages: number | null = null;
+    let emptyPages: number | null = null;
 
     switch (fileType) {
       case "pdf": {
         const pdf = await getDocumentProxy(new Uint8Array(buffer));
-        extractedText = (await extractText(pdf, { mergePages: true })).text;
+        try {
+          pages = pdf.numPages;
+          if (pages > RESUME_UPLOAD_CONFIG.maxPages) {
+            throw new ResumeExtractionError(`This PDF exceeds the ${RESUME_UPLOAD_CONFIG.maxPages}-page limit.`);
+          }
+          const result = await extractText(pdf, { mergePages: false });
+          emptyPages = result.text.filter((page) => !page.trim()).length;
+          extractedText = result.text.join("\n\n");
+        } finally {
+          await pdf.loadingTask.destroy();
+        }
         break;
       }
       case "docx":
@@ -207,7 +217,10 @@ export async function extractResumeText(fileType: ResumeFileType, buffer: Buffer
     }
 
     const rawText = cleanText(extractedText);
-    if (rawText.length < MINIMUM_RESUME_TEXT_LENGTH) {
+    if (rawText.length > RESUME_UPLOAD_CONFIG.maximumExtractedCharacters) {
+      throw new ResumeExtractionError("This document contains too much text to process safely. Please upload a shorter resume.");
+    }
+    if (rawText.length < RESUME_UPLOAD_CONFIG.minimumTextCharacters) {
       if (fileType === "pdf") {
         throw new ResumeExtractionError(
           "This PDF appears to be scanned or image-only. OCR is required before it can be analysed.",
@@ -218,12 +231,16 @@ export async function extractResumeText(fileType: ResumeFileType, buffer: Buffer
       );
     }
 
-    return rawText;
+    return { rawText, metrics: { characters: rawText.length, words: rawText.split(/\s+/).filter(Boolean).length, pages, emptyPageRatio: pages && emptyPages !== null ? emptyPages / pages : null } };
   } catch (error) {
     if (error instanceof ResumeExtractionError) throw error;
-    console.error("Resume text extraction failed", { fileType, error });
+    console.error("Resume text extraction failed", { fileType, error: error instanceof Error ? error.name : "unknown" });
     throw new ResumeExtractionError(
       "This document could not be read. It may be damaged, password-protected, or unsupported.",
     );
   }
+}
+
+export async function extractResumeText(fileType: ResumeFileType, buffer: Buffer) {
+  return (await extractResumeDocument(fileType, buffer)).rawText;
 }

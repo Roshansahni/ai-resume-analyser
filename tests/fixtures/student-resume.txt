@@ -1,0 +1,5 @@
+Mira Patel
+mira.student@example.test
+Education: Bachelor of Science in Computer Science, Westfield University, 2026
+Skills: Python, SQL, communication, and data analysis
+Projects: Created an accessible campus event planner with a small volunteer team.

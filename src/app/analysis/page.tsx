@@ -21,6 +21,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
+import { classifyResume } from "@/lib/resume/classification";
+import { RESUME_UPLOAD_CONFIG } from "@/lib/config/resume";
 
 import {
   generateAiFeedback,
@@ -47,6 +49,7 @@ function formatDate(value: string) {
 function errorMessage(code?: string) {
   const messages: Record<string, string> = {
     "missing-text": "This resume has no extracted text. Upload a readable file in a supported format.",
+    "not-resume": "This document could not be identified as a resume. Please upload a resume with relevant sections.",
     "analysis-failed": "The analysis could not be saved. Please try again.",
     "matching-data": "Choose a resume with extracted text and a saved job description.",
     "match-failed": "The job match could not be saved. Please try again.",
@@ -98,6 +101,10 @@ export default async function AnalysisPage({
   const selectedJob = jobs.find((job) => job.id === params.job) ?? jobs[0];
   const resumeId = selectedResume?.id ?? "";
   const jobId = selectedJob?.id;
+  const { data: selectedText } = resumeId
+    ? await supabase.from("resumes").select("raw_text").eq("id", resumeId).eq("user_id", user.id).maybeSingle()
+    : { data: null };
+  const validResume = Boolean(selectedText?.raw_text && classifyResume(selectedText.raw_text, RESUME_UPLOAD_CONFIG.resumeConfidenceThreshold).is_resume);
 
   const [
     selectedAnalysisResult,
@@ -108,7 +115,7 @@ export default async function AnalysisPage({
     improvementsResult,
   ] =
     await Promise.all([
-      resumeId && params.analysis
+      validResume && resumeId && params.analysis
         ? supabase
             .from("analyses")
             .select("*")
@@ -117,7 +124,7 @@ export default async function AnalysisPage({
             .eq("user_id", user.id)
             .maybeSingle()
         : Promise.resolve({ data: null }),
-      resumeId
+      validResume && resumeId
         ? supabase
             .from("analyses")
             .select("*")
@@ -127,7 +134,7 @@ export default async function AnalysisPage({
             .limit(1)
             .maybeSingle()
         : Promise.resolve({ data: null }),
-      resumeId && jobId && params.match
+      validResume && resumeId && jobId && params.match
         ? supabase
             .from("job_matches")
             .select("*")
@@ -137,7 +144,7 @@ export default async function AnalysisPage({
             .eq("user_id", user.id)
             .maybeSingle()
         : Promise.resolve({ data: null }),
-      resumeId && jobId
+      validResume && resumeId && jobId
         ? supabase
             .from("job_matches")
             .select("*")
@@ -148,7 +155,7 @@ export default async function AnalysisPage({
             .limit(1)
             .maybeSingle()
         : Promise.resolve({ data: null }),
-      resumeId
+      validResume && resumeId
         ? supabase
             .from("analyses")
             .select("id, ats_score, created_at")
@@ -157,7 +164,7 @@ export default async function AnalysisPage({
             .order("created_at", { ascending: false })
             .limit(8)
         : Promise.resolve({ data: [] }),
-      resumeId
+      validResume && resumeId
         ? supabase
             .from("improvements")
             .select("id, section, improved_text, status, created_at")
@@ -191,7 +198,7 @@ export default async function AnalysisPage({
     typeof analysisJson.ai_feedback === "string"
       ? analysisJson.ai_feedback
       : null;
-  const alert = errorMessage(params.error);
+  const alert = errorMessage(params.error) ?? (resumeId && !validResume ? errorMessage("not-resume") : undefined);
 
   return (
     <main className="min-h-screen bg-slate-950 px-5 py-10 text-white">

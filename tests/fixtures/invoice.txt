@@ -1,0 +1,6 @@
+Invoice number: INV-1204
+Invoice date: 4 March 2026
+Bill to: Example Customer
+Consulting services: 10 hours
+Amount due: 500
+Payment due within 30 days.

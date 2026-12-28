@@ -74,6 +74,12 @@ test("keeps Markdown resumes working through the common extraction pipeline", as
   assert.match(await extractResumeText("md", buffer), /TypeScript/);
 });
 
+test("accepts BOM-marked UTF-16 text", async () => {
+  const buffer = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(resumeText, "utf16le")]);
+  validateResumeFileContent("txt", buffer);
+  assert.match(await extractResumeText("txt", buffer), /TypeScript/);
+});
+
 for (const [fileType, buffer] of [
   ["txt", Buffer.from(resumeText)],
   ["rtf", Buffer.from(`{\\rtf1\\ansi ${resumeText}}`)],

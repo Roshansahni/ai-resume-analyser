@@ -1,3 +1,5 @@
+import { ATS_SCORE_WEIGHTS } from "../config/resume";
+
 const SKILLS = [
   "javascript",
   "typescript",
@@ -58,6 +60,11 @@ function score(value: number) {
   return Math.max(0, Math.min(100, Math.round(value)));
 }
 
+export function calculateAtsScore(scores: { keyword: number; skill: number; experience: number; education: number; projects: number; formatting: number }) {
+  return score((Object.keys(ATS_SCORE_WEIGHTS) as (keyof typeof ATS_SCORE_WEIGHTS)[])
+    .reduce((total, key) => total + score(scores[key]) * ATS_SCORE_WEIGHTS[key], 0));
+}
+
 export function findSkills(text: string) {
   return SKILLS.filter((skill) => has(text, skill));
 }
@@ -67,14 +74,14 @@ export function analyseResume(rawText: string) {
   const skills = findSkills(rawText);
 
   const hasEmail = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(rawText);
-  const hasPhone = /(?:\+91[\s-]?)?[6-9]\d{9}\b/.test(rawText);
+  const hasPhone = /(?:\+?\d[\d ()-]{7,}\d)/.test(rawText);
   const hasLinkedIn = has(text, "linkedin");
   const hasGitHub = has(text, "github");
   const hasExperience = has(text, "experience") || has(text, "internship");
   const hasEducation = has(text, "education") || has(text, "b.tech") || has(text, "university");
   const hasProjects = has(text, "projects") || has(text, "project");
   const hasSkillsSection = has(text, "skills") || has(text, "technical skills");
-  const metrics = rawText.match(/\b\d+[%+x]?\b/g) ?? [];
+  const metrics = rawText.match(/\b\d+(?:\.\d+)?\s*(?:%|percent\b|users\b|customers\b|clients\b|hours\b|days\b|revenue\b|times\b)/gi) ?? [];
   const actionVerbs = ACTION_VERBS.filter((verb) => has(text, verb));
 
   const keywordScore = score((skills.length / 8) * 100);
@@ -95,14 +102,7 @@ export function analyseResume(rawText: string) {
       (rawText.length > 600 ? 20 : 5),
   );
 
-  const atsScore = score(
-    keywordScore * 0.2 +
-      skillScore * 0.2 +
-      experienceScore * 0.2 +
-      educationScore * 0.1 +
-      projectScore * 0.15 +
-      formattingScore * 0.15,
-  );
+  const atsScore = calculateAtsScore({ keyword: keywordScore, skill: skillScore, experience: experienceScore, education: educationScore, projects: projectScore, formatting: formattingScore });
 
   const strengths: string[] = [];
   const weaknesses: string[] = [];

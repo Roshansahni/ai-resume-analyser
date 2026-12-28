@@ -165,6 +165,9 @@ export function ResumeUploadForm() {
               Drag a resume file here, or choose one from your computer.
               Files stay private to your account.
             </p>
+            <p className="mx-auto mt-2 max-w-md text-xs leading-5 text-slate-400">
+              To verify the document, extracted text may be sent to OpenAI. Avoid uploading information you do not want processed by this service.
+            </p>
 
             <p className="mt-2 text-xs text-slate-500">
               Supported: {SUPPORTED_RESUME_FORMATS_LABEL} · Maximum file size: {MAX_RESUME_FILE_SIZE_LABEL}

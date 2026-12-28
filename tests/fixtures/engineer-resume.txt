@@ -1,0 +1,6 @@
+Jon Bell | jon.engineer@example.test
+Professional Experience
+Software Engineer, Example Software, 2021-2025: Built payment reporting services and reduced support requests by 20%.
+Education: Bachelor of Engineering, Westfield University
+Skills: TypeScript, PostgreSQL, React, and Docker
+Projects: Developed an internal release dashboard.

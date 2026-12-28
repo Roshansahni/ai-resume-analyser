@@ -1,0 +1,7 @@
+Taylor Morgan
+taylor.morgan@example.test
+Career objective: Apply teaching and analytical experience to an entry-level data role.
+Education: Bachelor of Education, Westfield University
+Skills: Excel, SQL, presentation, and stakeholder communication
+Projects: Analysed an open dataset and presented trends in an interactive dashboard.
+Volunteer experience: Helped a local group organize its records.
