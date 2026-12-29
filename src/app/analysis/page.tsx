@@ -23,12 +23,14 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { isEligibleResume } from "@/lib/resume/eligibility";
 import { DownloadReport } from "@/components/analysis/download-report";
+import { WorkspaceHeader } from "@/components/workspace/workspace-header";
 
 import {
   generateAiFeedback,
   toggleImprovement,
 } from "./actions";
 import { AnalysisControls } from "./analysis-controls";
+import "./analysis.css";
 
 function toStringArray(value: unknown) {
   return Array.isArray(value)
@@ -206,28 +208,37 @@ export default async function AnalysisPage({
   const alert = errorMessage(params.error) ?? (resumeId && !validResume ? errorMessage("not-resume") : undefined);
 
   return (
-    <main className="min-h-screen bg-slate-950 px-5 py-10 text-white">
-      <div className="mx-auto max-w-6xl">
-        <header className="mb-8 flex flex-col gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm text-cyan-300 hover:text-cyan-200">
-              <ArrowLeft className="size-4" /> Dashboard
-            </Link>
-            <h1 className="mt-3 text-3xl font-bold tracking-tight">Resume analysis</h1>
-            <p className="mt-2 text-slate-400">Run ATS scoring, compare roles, and track practical improvements.</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline" className="border-white/15 bg-transparent text-white hover:bg-white/10 hover:text-white">
-              <Link href="/resumes"><FileText /> Resumes</Link>
+    <main className="workspace-page analysis-page min-h-screen">
+      <WorkspaceHeader active="analysis" />
+      <div className="analysis-container mx-auto max-w-6xl">
+        <header className="analysis-header">
+          <Link href="/dashboard" className="analysis-back">
+            <ArrowLeft className="size-4" aria-hidden="true" /> Dashboard
+          </Link>
+          <div className="analysis-header-links">
+            <Button asChild variant="outline" className="analysis-header-link">
+              <Link href="/resumes"><FileText aria-hidden="true" /> Resumes</Link>
             </Button>
-            <Button asChild variant="outline" className="border-white/15 bg-transparent text-white hover:bg-white/10 hover:text-white">
-              <Link href="/jobs"><BriefcaseBusiness /> Jobs</Link>
+            <Button asChild variant="outline" className="analysis-header-link">
+              <Link href="/jobs"><BriefcaseBusiness aria-hidden="true" /> Jobs</Link>
             </Button>
           </div>
         </header>
 
+        <section className="analysis-hero" aria-labelledby="analysis-title">
+          <div className="analysis-hero-copy">
+            <p className="analysis-eyebrow"><span /> YOUR ANALYSIS WORKSPACE</p>
+            <h1 id="analysis-title">Resume <em>analysis.</em></h1>
+            <p>Understand where your resume stands, compare it with a role, and find your next thoughtful improvement.</p>
+          </div>
+          <div className="analysis-context">
+            <span className="analysis-context-icon"><Sparkles size={19} aria-hidden="true" /></span>
+            <div><span className="analysis-context-label">{selectedResume ? "SELECTED RESUME" : "YOUR NEXT STEP"}</span><strong>{selectedResume?.file_name ?? "Add your first resume"}</strong><small>{selectedResume ? "Your insights are private to your account." : "Upload a document to start your report."}</small></div>
+          </div>
+        </section>
+
         {alert ? (
-          <div className="mb-6 flex gap-3 rounded-xl border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-100">
+          <div role="alert" className="mb-6 flex gap-3 rounded-xl border border-red-400/30 bg-red-500/10 p-4 text-sm text-red-100">
             <CircleAlert className="mt-0.5 size-5 shrink-0 text-red-300" />
             <p>{alert}</p>
           </div>
@@ -243,22 +254,23 @@ export default async function AnalysisPage({
             </CardContent>
           </Card>
         ) : (
-          <div className="space-y-6">
-            <AnalysisControls
-              hasAnalysis={Boolean(analysis)}
-              jobId={jobId}
-              jobs={jobs}
-              resumeId={resumeId}
-              resumes={resumes}
-            />
+          <div className="analysis-content space-y-6">
+            <div className="analysis-section-heading"><div><p className="analysis-eyebrow">START HERE</p><h2>Your analysis tools</h2></div><p>Select a resume and explore your results.</p></div>
+            <div className="analysis-control-cards"><AnalysisControls
+                hasAnalysis={Boolean(analysis)}
+                jobId={jobId}
+                jobs={jobs}
+                resumeId={resumeId}
+                resumes={resumes}
+              /></div>
 
             {validResume && (documentSignals.length > 0 || gate.user_confirmed === true) ? <Card className="border-cyan-300/20 bg-slate-900/80"><CardHeader><CardTitle>{gate.user_confirmed === true ? "Document accepted after confirmation" : "Why we think this is a resume"}</CardTitle><CardDescription className="text-slate-300">{gate.user_confirmed === true ? "You chose to continue with an uncertain document. Results may be less accurate." : "Signals detected before analysis."}</CardDescription></CardHeader><CardContent><ul className="grid gap-2 text-sm text-slate-200 sm:grid-cols-2">{documentSignals.map((signal) => <li key={signal} className="flex gap-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-cyan-300" />{signal}</li>)}</ul></CardContent></Card> : null}
 
             {analysis ? (
               <>
-                <div className="flex justify-end"><DownloadReport report={{ filename: selectedResume?.file_name ?? "resume", overall: analysis.ats_score, categoryScores: [{ label: "Keywords", value: analysis.keyword_score }, { label: "Skills", value: analysis.skill_score }, { label: "Experience", value: analysis.experience_score }, { label: "Education", value: analysis.education_score }, { label: "Formatting", value: analysis.formatting_score }, { label: "Projects", value: analysis.project_score }], strengths, weaknesses, suggestions, atsWarnings, matchScore: match?.match_score, matchedSkills, missingSkills }} /></div>
-                <section className="grid gap-5 lg:grid-cols-[0.8fr_1.2fr]">
-                  <Card className="border-cyan-300/30 bg-slate-900/80">
+                <div className="analysis-report-heading"><div><p className="analysis-eyebrow">A CLOSER LOOK</p><h2>Your resume report</h2><p>Practical insight into the details that matter.</p></div><DownloadReport report={{ filename: selectedResume?.file_name ?? "resume", overall: analysis.ats_score, categoryScores: [{ label: "Keywords", value: analysis.keyword_score }, { label: "Skills", value: analysis.skill_score }, { label: "Experience", value: analysis.experience_score }, { label: "Education", value: analysis.education_score }, { label: "Formatting", value: analysis.formatting_score }, { label: "Projects", value: analysis.project_score }], strengths, weaknesses, suggestions, atsWarnings, matchScore: match?.match_score, matchedSkills, missingSkills }} /></div>
+                <section className="analysis-summary-grid grid gap-5 lg:grid-cols-[0.8fr_1.2fr]" aria-label="Resume score and history">
+                  <Card className="analysis-score-card border-cyan-300/30 bg-slate-900/80">
                     <CardHeader><p className="text-sm text-slate-400">Overall ATS score</p><CardTitle className="text-5xl text-cyan-300">{analysis.ats_score}/100</CardTitle><CardDescription className="text-slate-400">Generated {formatDate(analysis.created_at)}</CardDescription></CardHeader>
                     <CardContent className="grid grid-cols-1 gap-3 text-sm text-slate-300 sm:grid-cols-2">{[["Keywords", analysis.keyword_score], ["Skills", analysis.skill_score], ["Experience", analysis.experience_score], ["Education", analysis.education_score], ["Formatting", analysis.formatting_score], ["Projects", analysis.project_score]].map(([label, value]) => <div key={String(label)}><div className="mb-1 flex justify-between gap-3"><span>{label}</span><span>{value}/100</span></div><progress className="h-2 w-full accent-cyan-300" aria-label={`${label} score`} value={Number(value) || 0} max={100} /></div>)}</CardContent>
                   </Card>
@@ -296,7 +308,7 @@ export default async function AnalysisPage({
                   </Card>
                 </section>
               </>
-            ) : null}
+            ) : validResume ? <Card className="analysis-empty-report"><CardContent><span className="analysis-empty-icon"><Sparkles size={21} aria-hidden="true" /></span><div><h2>Your report will appear here</h2><p>Choose a resume above and select Analyse resume to see your score and practical suggestions.</p></div></CardContent></Card> : null}
 
             {match ? (
               <section className="grid gap-5 lg:grid-cols-2">

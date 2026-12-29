@@ -3,11 +3,11 @@ import { ArrowLeft, CalendarDays, Mail, ShieldCheck, UserRound } from "lucide-re
 import { redirect } from "next/navigation";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { WorkspaceHeader } from "@/components/workspace/workspace-header";
 import { createClient } from "@/lib/supabase/server";
 
 import { updateProfile } from "./actions";
@@ -31,23 +31,18 @@ export default async function SettingsPage({
   const fullName = user.user_metadata.full_name?.trim() || user.email?.split("@")[0] || "";
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-50">
-      <header className="border-b border-white/10 bg-slate-950/90 backdrop-blur">
-        <div className="mx-auto flex min-h-16 max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm font-medium text-cyan-200 hover:text-cyan-100">
-            <ArrowLeft className="size-4" aria-hidden="true" /> Dashboard
-          </Link>
-          <Badge className="border border-cyan-300/20 bg-cyan-300/10 text-cyan-100 hover:bg-cyan-300/10">Account settings</Badge>
-        </div>
-      </header>
+    <main className="workspace-page min-h-screen bg-slate-950 text-slate-50">
+      <WorkspaceHeader active="settings" />
 
-      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-        <div className="max-w-2xl">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Profile settings</h1>
+      <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
+        <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm text-cyan-300 transition hover:text-cyan-100"><ArrowLeft className="size-4" aria-hidden="true" /> Back to dashboard</Link>
+        <div className="mb-10 mt-8 border-b border-white/10 pb-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-300">Your private workspace / Account</p>
+          <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Profile settings</h1>
           <p className="mt-3 leading-7 text-slate-300">Keep the identity shown across your private resume workspace up to date.</p>
         </div>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+        <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
           <Card className="border-white/10 bg-slate-900/80">
             <CardHeader>
               <CardTitle className="text-xl text-white">Personal profile</CardTitle>

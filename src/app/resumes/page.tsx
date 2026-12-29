@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { CheckCircle2, CircleAlert, Download, FileText, Trash2, Upload } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CheckCircle2, CircleAlert, Download, FileText, FolderOpen, ShieldCheck, Trash2, Upload } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { WorkspaceHeader } from "@/components/workspace/workspace-header";
 import { createClient } from "@/lib/supabase/server";
 import { hasStoredOriginal } from "@/lib/resume/storage";
 
@@ -52,21 +53,19 @@ export default async function ResumesPage({
   const feedback = messageFor(params.error, params.status);
 
   return (
-    <main className="min-h-screen bg-slate-950 px-5 py-10 text-white">
-      <div className="mx-auto max-w-4xl">
-        <header className="mb-8 flex items-center justify-between">
-          <div>
-            <p className="text-sm text-cyan-300">Private document library</p>
-            <h1 className="mt-1 text-3xl font-bold">Your resumes</h1>
+    <main className="workspace-page min-h-screen bg-slate-950 text-white">
+      <WorkspaceHeader active="resumes" />
+      <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
+        <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm text-cyan-300 transition hover:text-cyan-100"><ArrowLeft className="size-4" aria-hidden="true" /> Back to dashboard</Link>
+        <header className="mb-10 mt-8 flex flex-col gap-6 border-b border-white/10 pb-8 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-2xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-300">Your private workspace / Resume library</p>
+            <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Your resumes</h1>
+            <p className="mt-3 text-sm leading-6 text-slate-400 sm:text-base">Keep your resume history in one place and return to an analysis whenever you need it.</p>
           </div>
-          <div className="flex gap-3">
-            <Button asChild variant="outline">
-              <Link href="/dashboard">Dashboard</Link>
-            </Button>
-            <Button asChild className="bg-cyan-400 text-slate-950 hover:bg-cyan-300">
-              <Link href="/upload"><Upload /> Upload resume</Link>
-            </Button>
-          </div>
+          <Button asChild className="bg-cyan-400 text-slate-950 hover:bg-cyan-300">
+            <Link href="/upload"><Upload aria-hidden="true" /> Upload resume</Link>
+          </Button>
         </header>
 
         {feedback ? (
@@ -80,14 +79,15 @@ export default async function ResumesPage({
           </Alert>
         ) : null}
 
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">Your documents</h2><p className="mt-1 text-sm text-slate-400">{resumes.length} {resumes.length === 1 ? "resume" : "resumes"} in your library</p></div><span className="inline-flex items-center gap-2 text-xs text-slate-400"><ShieldCheck className="size-4 text-cyan-300" aria-hidden="true" /> Private to your account</span></div>
         <div className="space-y-4">
           {resumes.map((resume) => (
             <Card className="border-slate-800 bg-slate-900" key={resume.id}>
               <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
-                  <FileText className="text-cyan-300" />
-                  <div>
-                    <CardTitle>{resume.file_name}</CardTitle>
+                  <span className="grid size-12 shrink-0 place-items-center rounded-xl border border-cyan-300/20 bg-cyan-300/10"><FileText className="size-5 text-cyan-300" aria-hidden="true" /></span>
+                  <div className="min-w-0">
+                    <CardTitle className="break-all text-base">{resume.file_name}</CardTitle>
                     <p className="mt-1 text-sm text-slate-400">
                       {new Date(resume.created_at).toLocaleDateString("en-IN")} ·{" "}
                       {(resume.file_size_bytes / 1024 / 1024).toFixed(2)} MB ·{" "}
@@ -110,7 +110,7 @@ export default async function ResumesPage({
                     </Button>
                   </form>
                   <Button asChild>
-                    <Link href={`/analysis?resume=${resume.id}`}>Analyse</Link>
+                    <Link href={`/analysis?resume=${resume.id}`}>Analyse <ArrowUpRight aria-hidden="true" /></Link>
                   </Button>
                 </div>
               </CardHeader>
@@ -119,8 +119,11 @@ export default async function ResumesPage({
 
           {resumes.length === 0 ? (
             <Card className="border-slate-800 bg-slate-900">
-              <CardContent className="py-12 text-center text-slate-400">
-                No resumes uploaded yet.
+              <CardContent className="flex flex-col items-center py-14 text-center text-slate-400">
+                <span className="mb-4 grid size-12 place-items-center rounded-xl border border-cyan-300/20 bg-cyan-300/10 text-cyan-300"><FolderOpen className="size-5" aria-hidden="true" /></span>
+                <h3 className="font-semibold text-white">Your library is ready</h3>
+                <p className="mt-2 max-w-sm text-sm leading-6">Upload a resume to begin building your analysis history.</p>
+                <Button asChild className="mt-5 bg-cyan-400 text-slate-950 hover:bg-cyan-300"><Link href="/upload"><Upload aria-hidden="true" /> Upload resume</Link></Button>
               </CardContent>
             </Card>
           ) : null}

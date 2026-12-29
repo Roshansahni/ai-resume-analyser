@@ -144,6 +144,11 @@ export function ResumeUploadForm() {
         return;
       }
 
+      if (request.status === 413) {
+        setFeedback({ type: "error", message: "This file is too large for the hosting service. Please try a smaller PDF or DOCX." });
+        return;
+      }
+
       setFeedback({
         type: "error",
         message: response.message ?? response.error ?? "Upload failed. Please try again.",
@@ -158,7 +163,7 @@ export function ResumeUploadForm() {
       <Card className="border-slate-700 bg-slate-900/80">
         <CardContent className="p-6">
           <div
-            className={`rounded-xl border-2 border-dashed p-10 text-center transition ${
+            className={`resume-dropzone rounded-xl border-2 border-dashed p-10 text-center transition ${
               isDragging
                 ? "scale-[1.01] border-cyan-300 bg-cyan-300/10 shadow-[0_0_40px_rgba(34,211,238,0.18)] motion-reduce:transform-none"
                 : "border-slate-700 bg-slate-950/40"
@@ -212,7 +217,7 @@ export function ResumeUploadForm() {
           </div>
 
           {file ? (
-            <div className="mt-5 flex items-center justify-between gap-4 rounded-lg border border-slate-700 bg-slate-950/60 p-4">
+            <div className="resume-selected-file mt-5 flex items-center justify-between gap-4 rounded-lg border border-slate-700 bg-slate-950/60 p-4">
               <div className="flex min-w-0 items-center gap-3">
                 <FileText className="size-7 shrink-0 text-cyan-300" />
                 <div className="min-w-0">

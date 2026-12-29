@@ -20,6 +20,12 @@ export async function updateSession(request: NextRequest) {
     request,
   });
 
+  // The liveness endpoint returns only a static status and must stay available
+  // to monitors even when authentication or Supabase is temporarily down.
+  if (request.method === "GET" && request.nextUrl.pathname === "/api/health") {
+    return response;
+  }
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabasePublishableKey =
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
