@@ -3,20 +3,15 @@
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, FileSearch, LoaderCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, FileSearch, LoaderCircle, ShieldCheck, Sparkles } from "lucide-react";
 
 import { requestPasswordReset, updatePassword } from "@/app/auth/actions";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ThemeToggle } from "@/components/theme-toggle";
+import "./auth-form.css";
 
 type Mode = "request" | "reset";
 
@@ -26,12 +21,15 @@ type Feedback = {
   description: string;
 };
 
-const inputClassName =
-  "border-slate-600 bg-slate-950 text-white placeholder:text-slate-400 focus-visible:border-cyan-300 focus-visible:ring-cyan-300/30";
+const inputClassName = "auth-input";
 
-export function PasswordRecoveryForm({ mode }: { mode: Mode }) {
+export function PasswordRecoveryForm({ mode, recoveryLinkFailed = false }: { mode: Mode; recoveryLinkFailed?: boolean }) {
   const router = useRouter();
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(recoveryLinkFailed ? {
+    type: "error",
+    title: "This recovery link could not be verified",
+    description: "It may have expired, been used already, or been opened in a different browser. Request a new link and open it on this same device and browser.",
+  } : null);
   const [isLoading, setIsLoading] = useState(false);
   const isRequest = mode === "request";
 
@@ -91,32 +89,47 @@ export function PasswordRecoveryForm({ mode }: { mode: Mode }) {
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 px-4 py-10 text-slate-50 sm:px-6">
-      <div className="mx-auto w-full max-w-md">
-        <Link href="/" className="mb-8 inline-flex items-center gap-2 font-semibold tracking-tight">
-          <span className="grid size-9 place-items-center rounded-xl bg-cyan-400 text-slate-950">
-            <FileSearch className="size-5" aria-hidden="true" />
-          </span>
-          AI Resume Analyser
-        </Link>
+    <main className="auth-page">
+      <div className="auth-shell">
+        <header className="auth-header">
+          <Link href="/" className="auth-brand" aria-label="AI Resume Analyser home">
+            <span className="auth-brand-mark"><FileSearch size={19} aria-hidden="true" /></span>
+            <span>AI Resume <strong>Analyser</strong></span>
+          </Link>
+          <div className="auth-header-actions"><ThemeToggle /><Link href="/" className="auth-back"><ArrowLeft size={15} aria-hidden="true" /> Back to home</Link></div>
+        </header>
 
-        <Card className="border-white/10 bg-slate-900/80 shadow-2xl shadow-cyan-950/20">
-          <CardHeader>
-            <CardTitle className="text-2xl text-white">
-              {isRequest ? "Reset your password" : "Choose a new password"}
-            </CardTitle>
-            <CardDescription className="text-slate-400">
-              {isRequest
-                ? "Enter your email and we will send a secure recovery link."
-                : "Create a strong password for your AI Resume Analyser account."}
-            </CardDescription>
-          </CardHeader>
+        <div className="auth-layout">
+          <section className="auth-intro" aria-labelledby="recovery-intro-title">
+            <p className="auth-kicker"><span /> YOUR PRIVATE WORKSPACE</p>
+            <h1 id="recovery-intro-title">A fresh start.<br /><em>Right where you left off.</em></h1>
+            <p className="auth-intro-copy">Regain access to your workspace and get back to preparing for the opportunities ahead.</p>
+            <div className="auth-illustration" aria-hidden="true">
+              <div className="auth-illustration-glow" />
+              <div className="auth-floating-card auth-floating-card-back" />
+              <div className="auth-floating-card auth-floating-card-front">
+                <div className="auth-document-head"><span /><div><i /><i /></div></div>
+                <div className="auth-document-lines"><i /><i /><i /><i /><i /><i /></div>
+                <div className="auth-document-bottom"><span /><span /><span /></div>
+              </div>
+              <div className="auth-floating-badge"><Sparkles size={15} /><span>YOUR RESUME, CLEARER</span></div>
+            </div>
+            <div className="auth-trust"><span><Check size={14} /> Secure recovery</span><span><Check size={14} /> Private workspace</span><span><Check size={14} /> Your next move</span></div>
+          </section>
 
-          <CardContent>
-            <form className="space-y-5" onSubmit={handleSubmit}>
+          <section className="auth-panel" aria-labelledby="recovery-form-title">
+            <div className="auth-panel-top"><span>SECURE ACCOUNT RECOVERY</span><ShieldCheck size={17} aria-hidden="true" /></div>
+            <div className="auth-panel-heading">
+              <p className="auth-panel-kicker">{isRequest ? "LET’S GET YOU BACK IN" : "ONE FINAL STEP"}</p>
+              <h2 id="recovery-form-title">{isRequest ? "Reset your password" : "Choose a new password"}</h2>
+              <p>{isRequest
+                ? "Enter your email and we will send a secure recovery link. Open it in this same browser and on this device."
+                : "Create a strong password for your AI Resume Analyser account."}</p>
+            </div>
+            <form className="auth-form" onSubmit={handleSubmit}>
               {isRequest ? (
                 <div className="space-y-2">
-                  <Label htmlFor="email" className="text-slate-100">Email address</Label>
+                  <Label htmlFor="email" className="auth-label">Email address</Label>
                   <Input
                     id="email"
                     name="email"
@@ -131,7 +144,7 @@ export function PasswordRecoveryForm({ mode }: { mode: Mode }) {
               ) : (
                 <>
                   <div className="space-y-2">
-                    <Label htmlFor="password" className="text-slate-100">New password</Label>
+                    <Label htmlFor="password" className="auth-label">New password</Label>
                     <Input
                       id="password"
                       name="password"
@@ -144,7 +157,7 @@ export function PasswordRecoveryForm({ mode }: { mode: Mode }) {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="confirmPassword" className="text-slate-100">Confirm new password</Label>
+                    <Label htmlFor="confirmPassword" className="auth-label">Confirm new password</Label>
                     <Input
                       id="confirmPassword"
                       name="confirmPassword"
@@ -160,13 +173,13 @@ export function PasswordRecoveryForm({ mode }: { mode: Mode }) {
               )}
 
               {feedback ? (
-                <Alert variant={feedback.type === "error" ? "destructive" : "default"} aria-live="polite">
+                <Alert variant={feedback.type === "error" ? "destructive" : "default"} aria-live="polite" className={feedback.type === "error" ? "auth-alert auth-alert-error" : "auth-alert auth-alert-success"}>
                   <AlertTitle>{feedback.title}</AlertTitle>
                   <AlertDescription>{feedback.description}</AlertDescription>
                 </Alert>
               ) : null}
 
-              <Button type="submit" className="w-full bg-cyan-400 text-slate-950 hover:bg-cyan-300" disabled={isLoading}>
+              <Button type="submit" className="auth-submit" disabled={isLoading}>
                 {isLoading ? (
                   <><LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> Please wait</>
                 ) : (
@@ -175,12 +188,14 @@ export function PasswordRecoveryForm({ mode }: { mode: Mode }) {
               </Button>
             </form>
 
-            <p className="mt-6 text-center text-sm text-slate-400">
+            <p className="auth-alternate">
               Remembered your password?{" "}
-              <Link href="/login" className="font-medium text-cyan-300 hover:text-cyan-200">Sign in</Link>
+              <Link href="/login" className="auth-alternate-link">Sign in</Link>
             </p>
-          </CardContent>
-        </Card>
+            <p className="auth-security"><ShieldCheck size={14} aria-hidden="true" /> Secure access to your workspace.</p>
+          </section>
+        </div>
+        <footer className="auth-footer"><span>© {new Date().getFullYear()} AI Resume Analyser</span><span>DESIGNED FOR YOUR NEXT OPPORTUNITY</span></footer>
       </div>
     </main>
   );

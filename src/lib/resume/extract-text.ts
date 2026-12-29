@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 
 import type { ResumeFileType } from "@/lib/resume/file-validation";
 import { RESUME_UPLOAD_CONFIG } from "@/lib/config/resume";
+import { RESUME_DETECTION_CONFIG } from "@/lib/resume/detection-config";
 
 // The CommonJS entry points avoid an ESM loader hang observed with Node 26
 // while keeping the same parsers in the production application.
@@ -79,6 +80,13 @@ function readSafeZip(buffer: Buffer, requiredEntry: string) {
       }
       uncompressedSize += entry.header.size;
       if (uncompressedSize > MAX_ARCHIVE_UNCOMPRESSED_BYTES) return null;
+    }
+
+    // The declared sizes can be forged. adm-zip limits each deflate operation
+    // to the declared size; verify the actual output before a later parser
+    // (which may decompress without a cap) sees the archive.
+    for (const entry of entries) {
+      if (!entry.isDirectory && entry.getData().length !== entry.header.size) return null;
     }
 
     return zip.getEntry(requiredEntry) ? zip : null;
@@ -182,8 +190,8 @@ export async function extractResumeDocument(fileType: ResumeFileType, buffer: Bu
         const pdf = await getDocumentProxy(new Uint8Array(buffer));
         try {
           pages = pdf.numPages;
-          if (pages > RESUME_UPLOAD_CONFIG.maxPages) {
-            throw new ResumeExtractionError(`This PDF exceeds the ${RESUME_UPLOAD_CONFIG.maxPages}-page limit.`);
+          if (pages > RESUME_DETECTION_CONFIG.maxPdfPages) {
+            throw new ResumeExtractionError(`This PDF exceeds the ${RESUME_DETECTION_CONFIG.maxPdfPages}-page limit.`);
           }
           const result = await extractText(pdf, { mergePages: false });
           emptyPages = result.text.filter((page) => !page.trim()).length;

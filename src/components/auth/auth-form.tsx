@@ -3,20 +3,15 @@
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, FileSearch, LoaderCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, FileSearch, LoaderCircle, ShieldCheck, Sparkles } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { signIn, signUp } from "@/app/auth/actions";
+import { ThemeToggle } from "@/components/theme-toggle";
+import "./auth-form.css";
 
 type AuthMode = "login" | "signup";
 
@@ -30,8 +25,7 @@ type Feedback = {
   description: string;
 };
 
-const inputClassName =
-  "border-slate-600 bg-slate-950 text-white placeholder:text-slate-400 focus-visible:border-cyan-300 focus-visible:ring-cyan-300/30";
+const inputClassName = "auth-input";
 
 function getSafeNextPath(value: string | null) {
   return value?.startsWith("/") &&
@@ -144,35 +138,45 @@ export function AuthForm({ mode }: AuthFormProps) {
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 px-4 py-10 text-slate-50 sm:px-6">
-      <div className="mx-auto w-full max-w-md">
-        <Link
-          href="/"
-          className="mb-8 inline-flex items-center gap-2 font-semibold tracking-tight"
-        >
-          <span className="grid size-9 place-items-center rounded-xl bg-cyan-400 text-slate-950">
-            <FileSearch className="size-5" aria-hidden="true" />
-          </span>
-          AI Resume Analyser
-        </Link>
+    <main className="auth-page">
+      <div className="auth-shell">
+        <header className="auth-header">
+          <Link href="/" className="auth-brand" aria-label="AI Resume Analyser home">
+            <span className="auth-brand-mark"><FileSearch size={19} aria-hidden="true" /></span>
+            <span>AI Resume <strong>Analyser</strong></span>
+          </Link>
+          <div className="auth-header-actions"><ThemeToggle /><Link href="/" className="auth-back"><ArrowLeft size={15} aria-hidden="true" /> Back to home</Link></div>
+        </header>
 
-        <Card className="border-white/10 bg-slate-900/80 shadow-2xl shadow-cyan-950/20">
-          <CardHeader>
-            <CardTitle className="text-2xl text-white">
-              {isSignup ? "Create your account" : "Welcome back"}
-            </CardTitle>
-            <CardDescription className="text-slate-400">
-              {isSignup
-                ? "Start analysing resumes and matching them to job requirements."
-                : "Sign in to access your private resume analysis workspace."}
-            </CardDescription>
-          </CardHeader>
+        <div className="auth-layout">
+          <section className="auth-intro" aria-labelledby="auth-intro-title">
+            <p className="auth-kicker"><span /> YOUR NEXT CHAPTER STARTS HERE</p>
+            <h1 id="auth-intro-title">A little more clarity.<br /><em>A lot more confidence.</em></h1>
+            <p className="auth-intro-copy">A thoughtful space to understand your resume, explore your strengths, and prepare for the opportunities ahead.</p>
+            <div className="auth-illustration" aria-hidden="true">
+              <div className="auth-illustration-glow" />
+              <div className="auth-floating-card auth-floating-card-back" />
+              <div className="auth-floating-card auth-floating-card-front">
+                <div className="auth-document-head"><span /><div><i /><i /></div></div>
+                <div className="auth-document-lines"><i /><i /><i /><i /><i /><i /></div>
+                <div className="auth-document-bottom"><span /><span /><span /></div>
+              </div>
+              <div className="auth-floating-badge"><Sparkles size={15} /><span>YOUR RESUME, CLEARER</span></div>
+            </div>
+            <div className="auth-trust"><span><Check size={14} /> Thoughtful insights</span><span><Check size={14} /> Secure account</span><span><Check size={14} /> Your next move</span></div>
+          </section>
 
-          <CardContent>
-            <form className="space-y-5" onSubmit={handleSubmit}>
+          <section className="auth-panel" aria-labelledby="auth-form-title">
+            <div className="auth-panel-top"><span>YOUR PRIVATE WORKSPACE</span><ShieldCheck size={17} aria-hidden="true" /></div>
+            <div className="auth-panel-heading">
+              <p className="auth-panel-kicker">{isSignup ? "LET’S GET STARTED" : "GOOD TO SEE YOU AGAIN"}</p>
+              <h2 id="auth-form-title">{isSignup ? "Create your account." : "Welcome back."}</h2>
+              <p>{isSignup ? "Start analysing your resume and matching it to opportunities." : "Sign in to continue to your resume analysis workspace."}</p>
+            </div>
+            <form className="auth-form" onSubmit={handleSubmit}>
               {isSignup ? (
                 <div className="space-y-2">
-                  <Label htmlFor="fullName" className="text-slate-100">
+                  <Label htmlFor="fullName" className="auth-label">
                     Full name
                   </Label>
                   <Input
@@ -188,7 +192,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               ) : null}
 
               <div className="space-y-2">
-                <Label htmlFor="email" className="text-slate-100">
+                <Label htmlFor="email" className="auth-label">
                   Email address
                 </Label>
                 <Input
@@ -205,13 +209,13 @@ export function AuthForm({ mode }: AuthFormProps) {
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-3">
-                  <Label htmlFor="password" className="text-slate-100">
+                  <Label htmlFor="password" className="auth-label">
                     Password
                   </Label>
                   {!isSignup ? (
                     <Link
                       href="/forgot-password"
-                      className="text-xs font-medium text-cyan-300 hover:text-cyan-200"
+                      className="auth-forgot-link"
                     >
                       Forgot password?
                     </Link>
@@ -231,7 +235,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
               {isSignup ? (
                 <div className="space-y-2">
-                  <Label htmlFor="confirmPassword" className="text-slate-100">
+                  <Label htmlFor="confirmPassword" className="auth-label">
                     Confirm password
                   </Label>
                   <Input
@@ -251,6 +255,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                 <Alert
                   variant={feedback.type === "error" ? "destructive" : "default"}
                   aria-live="polite"
+                  className={feedback.type === "error" ? "auth-alert auth-alert-error" : "auth-alert auth-alert-success"}
                 >
                   <AlertTitle>{feedback.title}</AlertTitle>
                   <AlertDescription>{feedback.description}</AlertDescription>
@@ -259,7 +264,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
               <Button
                 type="submit"
-                className="w-full bg-cyan-400 text-slate-950 hover:bg-cyan-300"
+                className="auth-submit"
                 disabled={isLoading}
               >
                 {isLoading ? (
@@ -276,17 +281,19 @@ export function AuthForm({ mode }: AuthFormProps) {
               </Button>
             </form>
 
-            <p className="mt-6 text-center text-sm text-slate-400">
+            <p className="auth-alternate">
               {isSignup ? "Already have an account?" : "New to AI Resume Analyser?"}{" "}
               <Link
                 href={alternateAuthPath}
-                className="font-medium text-cyan-300 hover:text-cyan-200"
+                className="auth-alternate-link"
               >
                 {isSignup ? "Sign in" : "Create an account"}
               </Link>
             </p>
-          </CardContent>
-        </Card>
+            <p className="auth-security"><ShieldCheck size={14} aria-hidden="true" /> Secure access to your workspace.</p>
+          </section>
+        </div>
+        <footer className="auth-footer"><span>© {new Date().getFullYear()} AI Resume Analyser</span><span>DESIGNED FOR YOUR NEXT OPPORTUNITY</span></footer>
       </div>
     </main>
   );

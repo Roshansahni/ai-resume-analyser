@@ -23,7 +23,7 @@ const principles = [
   },
   {
     title: "Private by design",
-    description: "Authentication, user-scoped records, and private storage keep your documents and reports isolated to your account.",
+    description: "Authentication and user-scoped records protect your extracted text and reports. New original files are discarded after processing.",
     icon: LockKeyhole,
   },
 ];

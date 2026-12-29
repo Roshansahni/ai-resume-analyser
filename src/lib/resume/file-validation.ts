@@ -1,4 +1,5 @@
 import { RESUME_UPLOAD_CONFIG } from "@/lib/config/resume";
+import { RESUME_DETECTION_CONFIG } from "@/lib/resume/detection-config";
 
 export const MAX_RESUME_FILE_SIZE = RESUME_UPLOAD_CONFIG.maxFileSizeBytes;
 export const MAX_RESUME_FILE_SIZE_LABEL = `${MAX_RESUME_FILE_SIZE / (1024 * 1024)} MB`;
@@ -92,6 +93,22 @@ export const RESUME_FILE_INPUT_ACCEPT = [
     (definition) => definition.acceptedMimeTypes,
   ),
 ].join(",");
+
+// Existing format helpers remain available for records created before the
+// upload policy changed. New uploads are deliberately restricted to PDF/DOCX.
+export const NEW_RESUME_UPLOAD_ACCEPT = ".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+export const NEW_RESUME_UPLOAD_FORMATS_LABEL = "PDF or DOCX";
+export const NEW_RESUME_UPLOAD_SIZE_LABEL = "5 MB";
+
+export function validateNewResumeUpload(fileName: string, fileSize: number, mimeType: string): string | null {
+  if (!fileName) return "Choose a resume file first.";
+  if (!Number.isFinite(fileSize) || fileSize <= 0) return "This file is empty. Choose a non-empty resume file.";
+  if (fileSize > RESUME_DETECTION_CONFIG.maxUploadBytes) return "Your resume must be 5 MB or smaller.";
+  const type = getResumeFileType(fileName);
+  if (type !== "pdf" && type !== "docx") return "Supported formats: PDF or DOCX.";
+  if (!hasCompatibleResumeMimeType(type, mimeType)) return "The file type does not match its extension. Choose the original resume file.";
+  return null;
+}
 
 function extensionFromFileName(fileName: string) {
   const lastDot = fileName.lastIndexOf(".");

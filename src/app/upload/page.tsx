@@ -42,8 +42,8 @@ export default async function UploadPage() {
             Add a resume for analysis
           </h1>
           <p className="mt-3 leading-7 text-slate-400">
-            Your file is stored in your private Supabase Storage folder. We
-            extract text now so the next phase can analyse its ATS quality.
+            We extract and check your resume text for analysis. The original
+            file is discarded after processing; extracted text remains private to your account.
           </p>
         </div>
 

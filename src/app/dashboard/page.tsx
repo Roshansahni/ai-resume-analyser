@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   BarChart3,
+  ArrowUpRight,
   CalendarDays,
   FileSearch,
   FileText,
@@ -24,6 +25,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 import { signOut } from "./actions";
 
@@ -49,13 +51,13 @@ function ScoreCard({
   accentClassName: string;
 }) {
   return (
-    <Card className="border-white/10 bg-slate-900/80">
+    <Card className="group relative overflow-hidden border-white/[0.08] bg-gradient-to-br from-slate-900 via-slate-900/95 to-slate-950 shadow-xl shadow-black/10 transition-colors hover:border-cyan-300/25">
       <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-3">
         <div>
-          <CardDescription className="text-slate-400">{title}</CardDescription>
-          <CardTitle className="mt-2 text-3xl text-white">{value}</CardTitle>
+          <CardDescription className="text-xs font-medium uppercase tracking-[0.12em] text-slate-400">{title}</CardDescription>
+          <CardTitle className="mt-4 text-3xl font-semibold tracking-tight text-white">{value}</CardTitle>
         </div>
-        <span className={`grid size-11 place-items-center rounded-xl ${accentClassName}`}>
+        <span className={`grid size-11 place-items-center rounded-2xl ring-1 ring-inset ring-white/10 ${accentClassName}`}>
           <Icon className="size-5" aria-hidden="true" />
         </span>
       </CardHeader>
@@ -123,64 +125,65 @@ export default async function DashboardPage() {
   const recentResumes = recentResumesResult.data ?? [];
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-50">
-      <header className="border-b border-white/10 bg-slate-950/90 backdrop-blur">
-        <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-          <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
-            <span className="grid size-9 place-items-center rounded-xl bg-cyan-400 text-slate-950">
+    <main className="min-h-screen bg-[#050a19] text-slate-50">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/85 backdrop-blur-xl">
+        <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 py-3 sm:px-6 lg:px-8">
+          <Link href="/" className="flex shrink-0 items-center gap-2.5 text-sm font-semibold tracking-tight sm:text-base">
+            <span className="grid size-9 place-items-center rounded-xl bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/20">
               <FileSearch className="size-5" aria-hidden="true" />
             </span>
             <span>AI Resume Analyser</span>
           </Link>
 
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <Button asChild variant="outline" className="border-white/15 bg-transparent text-white hover:bg-white/10 hover:text-white">
+          <div className="flex items-center gap-2 lg:order-last">
+            <ThemeToggle />
+            <Button asChild className="bg-cyan-400 text-slate-950 hover:bg-cyan-300">
+              <Link href="/upload">
+                <UploadCloud className="size-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Upload resume</span><span className="sm:hidden">Upload</span>
+              </Link>
+            </Button>
+            <form action={signOut}>
+              <Button type="submit" variant="ghost" className="text-slate-300 hover:bg-white/10 hover:text-white">
+                <LogOut className="size-4" aria-hidden="true" />
+                <span className="hidden sm:inline">Logout</span><span className="sr-only sm:hidden">Logout</span>
+              </Button>
+            </form>
+          </div>
+
+          <nav aria-label="Workspace navigation" className="order-last flex w-full items-center gap-1 overflow-x-auto border-t border-white/5 pt-2 sm:w-auto sm:border-0 sm:pt-0 lg:order-none lg:ml-auto">
+            <Button asChild variant="ghost" className="shrink-0 text-slate-300 hover:bg-white/10 hover:text-white">
               <Link href="/resumes">Resumes</Link>
             </Button>
-            <Button asChild variant="outline" className="border-white/15 bg-transparent text-white hover:bg-white/10 hover:text-white">
+            <Button asChild variant="ghost" className="shrink-0 text-slate-300 hover:bg-white/10 hover:text-white">
               <Link href="/jobs">Jobs</Link>
             </Button>
-            <Button asChild variant="outline" className="border-white/15 bg-transparent text-white hover:bg-white/10 hover:text-white">
+            <Button asChild variant="ghost" className="shrink-0 text-slate-300 hover:bg-white/10 hover:text-white">
               <Link href="/analysis">Analysis</Link>
             </Button>
-            <Button asChild variant="outline" className="border-white/15 bg-transparent text-white hover:bg-white/10 hover:text-white">
+            <Button asChild variant="ghost" className="shrink-0 text-slate-300 hover:bg-white/10 hover:text-white">
               <Link href="/settings">
                 <Settings className="size-4" aria-hidden="true" />
                 Settings
               </Link>
             </Button>
-            <Button asChild className="bg-cyan-400 text-slate-950 hover:bg-cyan-300">
-              <Link href="/upload">
-                <UploadCloud className="size-4" aria-hidden="true" />
-                Upload resume
-              </Link>
-            </Button>
-            <form action={signOut}>
-              <Button
-                type="submit"
-                variant="outline"
-                className="border-white/15 bg-transparent text-white hover:bg-white/10 hover:text-white"
-              >
-                <LogOut className="size-4" aria-hidden="true" />
-                Logout
-              </Button>
-            </form>
-          </div>
+          </nav>
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <section>
-          <Badge className="border border-cyan-300/20 bg-cyan-300/10 text-cyan-100 hover:bg-cyan-300/10">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+        <section className="relative overflow-hidden rounded-3xl border border-cyan-200/10 bg-gradient-to-br from-[#102339] via-slate-900 to-slate-950 p-6 shadow-2xl shadow-black/20 sm:p-9">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-32 size-72 rounded-full bg-cyan-400/10 blur-3xl" />
+          <Badge className="relative border border-cyan-300/20 bg-cyan-300/10 text-cyan-100 hover:bg-cyan-300/10">
             Your private workspace
           </Badge>
 
-          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="relative mt-5 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
                 Welcome back, {fullName}.
               </h1>
-              <p className="mt-3 max-w-2xl text-slate-300">
+              <p className="mt-3 max-w-2xl leading-7 text-slate-300">
                 Track your resume quality, ATS-style results, and job-match progress
                 from one secure dashboard.
               </p>
@@ -233,7 +236,7 @@ export default async function DashboardPage() {
         </section>
 
         <section className="mt-10 grid gap-6 lg:grid-cols-[1.35fr_0.65fr]">
-          <Card className="border-white/10 bg-slate-900/80">
+          <Card className="border-white/[0.08] bg-gradient-to-br from-slate-900 to-slate-950 shadow-xl shadow-black/10">
             <CardHeader className="flex flex-row items-start justify-between gap-4">
               <div>
                 <CardTitle className="text-xl text-white">Recent resumes</CardTitle>
@@ -241,7 +244,7 @@ export default async function DashboardPage() {
                   Your latest uploaded documents will appear here.
                 </CardDescription>
               </div>
-              <FileText className="size-5 text-cyan-300" aria-hidden="true" />
+              <Button asChild variant="ghost" className="shrink-0 text-cyan-200 hover:bg-cyan-300/10 hover:text-cyan-100"><Link href="/resumes">View all <ArrowUpRight className="size-4" aria-hidden="true" /></Link></Button>
             </CardHeader>
 
             <CardContent>
@@ -261,7 +264,7 @@ export default async function DashboardPage() {
                       className="flex flex-col gap-2 py-4 first:pt-0 sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div>
-                        <p className="font-medium text-white">{resume.file_name}</p>
+                        <p className="break-all font-medium text-white">{resume.file_name}</p>
                         <p className="mt-1 text-sm text-slate-400">
                           Uploaded {formatDate(resume.created_at)}
                         </p>
@@ -279,7 +282,7 @@ export default async function DashboardPage() {
             </CardContent>
           </Card>
 
-          <Card className="border-white/10 bg-slate-900/80">
+          <Card className="border-white/[0.08] bg-gradient-to-br from-slate-900 to-slate-950 shadow-xl shadow-black/10">
             <CardHeader>
               <span className="mb-2 grid size-11 place-items-center rounded-xl bg-cyan-300 text-slate-950">
                 <Sparkles className="size-5" aria-hidden="true" />

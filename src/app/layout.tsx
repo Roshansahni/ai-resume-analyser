@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
+import { ThemeProvider } from "@/components/theme-provider";
 
 import "./globals.css";
 
@@ -26,8 +27,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html className="dark" lang="en">
-      <body className={`${geist.variable} antialiased`}>{children}</body>
+    <html className="dark" lang="en" suppressHydrationWarning>
+      <body className={`${geist.variable} antialiased`}><ThemeProvider>{children}</ThemeProvider></body>
     </html>
   );
 }

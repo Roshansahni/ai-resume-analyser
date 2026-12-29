@@ -1,9 +1,77 @@
+import { RESUME_DETECTION_CONFIG } from "./detection-config";
+
+export type ResumeDetection = {
+  score: number;
+  signals: string[];
+  negative_signals: string[];
+};
+
+/** Score only local signals; never retain the applicant's text in these labels. */
+export function detectResume(text: string): ResumeDetection {
+  const lines = text.split(/\r?\n/).map((line) => line.trim().replace(/:$/, "").trim());
+  const matchedHeadings = RESUME_DETECTION_CONFIG.headings.filter(({ pattern }) => lines.some((line) => pattern.test(line)));
+  const signals: string[] = matchedHeadings.slice(0, 4).map(({ label }) => `${label} heading`);
+  let score = Math.min(4, matchedHeadings.length) * 15;
+
+  if (/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(text)) { score += 10; signals.push("Email address"); }
+  const phoneCandidates = text.match(/\+?\d[\d ().-]{7,}\d/g) ?? [];
+  if (phoneCandidates.some((value) => { const digits = value.replace(/\D/g, "").length; return digits >= 10 && digits <= 15; })) { score += 5; signals.push("Phone number"); }
+  if (/(?:linkedin\.com\/|github\.com\/|\bportfolio\b[^\n]{0,80}(?:https?:\/\/|www\.))/i.test(text)) { score += 5; signals.push("Professional profile or portfolio link"); }
+
+  const dateRange = /\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)?\s*(?:19|20)\d{2}\s*(?:-|–|—|to)\s*(?:(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)?\s*(?:19|20)\d{2}|present|current)\b/gi;
+  if ((text.match(dateRange) ?? []).length >= 2) { score += 10; signals.push("Two or more date ranges"); }
+  if ((text.match(/^\s*[-*•▪◦●]\s+\S/gm) ?? []).length >= 3) { score += 5; signals.push("Three or more bullet points"); }
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  if (words >= 150 && words <= 1500) { score += 5; signals.push("150–1500 words"); }
+
+  const lowerText = text.toLowerCase();
+  const negative_signals = RESUME_DETECTION_CONFIG.nonResumeMarkers.filter((marker) => new RegExp(`\\b${marker}\\b`, "i").test(lowerText));
+  score -= negative_signals.length * 15;
+  return { score: Math.max(0, Math.min(100, score)), signals, negative_signals: [...negative_signals] };
+}
+
 export type ResumeClassification = {
   is_resume: boolean;
   confidence: number;
   document_type: string;
   reason: string;
 };
+
+export type ResumeGateDecision = {
+  status: "accepted" | "rejected" | "confirmation";
+  source: "heuristic" | "ai" | "confirmed";
+  documentType: string | null;
+  userConfirmed: boolean;
+};
+
+/** The confirmation flag can only resolve an ambiguous result, never a rejection. */
+export async function decideResumeUpload(
+  detection: ResumeDetection,
+  classify: () => Promise<ResumeClassification>,
+  confirmed = false,
+): Promise<ResumeGateDecision> {
+  if (detection.score < RESUME_DETECTION_CONFIG.rejectBelow) {
+    return { status: "rejected", source: "heuristic", documentType: null, userConfirmed: false };
+  }
+  if (detection.score >= RESUME_DETECTION_CONFIG.acceptAt) {
+    return { status: "accepted", source: "heuristic", documentType: "resume", userConfirmed: false };
+  }
+
+  try {
+    const result = parseResumeClassification(await classify());
+    if (result.confidence >= RESUME_DETECTION_CONFIG.aiConfidence) {
+      return {
+        status: result.is_resume ? "accepted" : "rejected",
+        source: "ai", documentType: result.document_type, userConfirmed: false,
+      };
+    }
+  } catch {
+    // Missing service, invalid responses and timeouts require confirmation.
+  }
+  return confirmed
+    ? { status: "accepted", source: "confirmed", documentType: null, userConfirmed: true }
+    : { status: "confirmation", source: "ai", documentType: null, userConfirmed: false };
+}
 
 /** A heuristic signal, not a statistically calibrated probability. */
 export function classifyResume(text: string, threshold = 0.7): ResumeClassification {

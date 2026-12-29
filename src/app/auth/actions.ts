@@ -230,8 +230,10 @@ export async function requestPasswordReset(input: {
       });
       return {
         status: "error",
-        title: "Unable to send the reset email",
-        description: "The authentication service could not complete the request. Please try again shortly.",
+        title: error.status === 429 ? "Please wait before trying again" : "Unable to send the reset email",
+        description: error.status === 429
+          ? "Too many requests were made. Wait a little, then request a new link."
+          : "The authentication service could not complete the request. Please try again shortly.",
       };
     }
 
@@ -239,7 +241,7 @@ export async function requestPasswordReset(input: {
       status: "success",
       title: "Check your email",
       description:
-        "If an account exists for this address, you will receive a secure password-reset link shortly.",
+        "If an account exists for this address, a secure link will arrive shortly. Open it in the same browser and device where you requested it; check your spam folder if needed.",
     };
   } catch (error) {
     console.error("Password-reset request failed", {

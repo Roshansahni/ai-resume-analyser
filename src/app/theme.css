@@ -1,0 +1,81 @@
+/* Shared visual tokens. Dark is the default; the theme control persists the choice. */
+:root {
+  --app-canvas: #070b11;
+  --app-surface: #101821;
+  --app-ink: #eef6f3;
+  --app-muted: #aabdc0;
+  --app-accent: #b8f7ec;
+  --app-line: rgba(197, 236, 233, .18);
+  --app-radius: 16px;
+  --app-space: 8px;
+  --app-shadow: 0 22px 45px #0003, inset 0 1px #ffffff10;
+  --app-ease: cubic-bezier(.22, 1, .36, 1);
+  --app-duration-hover: 180ms;
+  --app-duration-enter: 600ms;
+  --app-size-body: 1rem;
+  --app-size-display: clamp(3rem, 6vw, 6rem);
+  --app-accent-gradient: linear-gradient(90deg, #7c83ef, #47d5db);
+}
+.light {
+  --app-canvas: #f4f8fa;
+  --app-surface: #ffffff;
+  --app-ink: #102631;
+  --app-muted: #405b65;
+  --app-accent: #087378;
+  --app-line: rgba(24, 76, 85, .20);
+  --app-shadow: 0 20px 45px #24464a17, inset 0 1px #fff;
+}
+.theme-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; border: 1px solid var(--app-line); border-radius: 9px; padding: 0 10px; color: var(--app-ink); background: transparent; font-size: 12px; font-weight: 600; white-space: nowrap; transition: background var(--app-duration-hover) var(--app-ease); }
+.theme-toggle:hover { background: #ffffff14; }
+.theme-toggle:focus-visible { outline: 2px solid #50c5c3; outline-offset: 3px; }
+.light .theme-toggle:hover { background: #08737812; }
+.auth-header-actions { display: flex; align-items: center; gap: 16px; }
+@media (max-width: 480px) { .auth-header-actions { gap: 8px; }.auth-header-actions .theme-toggle { padding-inline: 7px; }.landing-desktop-theme { display: none; } }
+
+/* Marketing pages keep their dark 3D report while their surrounding surfaces adapt. */
+.light .landing-site { --landing-bg: var(--app-canvas); --landing-panel: var(--app-surface); --landing-cyan: var(--app-accent); --landing-muted: var(--app-muted); --landing-line: var(--app-line); color: var(--app-ink); }
+.light .landing-site :focus-visible { outline-color: #087378; }
+.light .landing-nav-wrap, .light .landing-nav-wrap[data-scrolled="true"] { background: #f4f8faed; border-color: var(--app-line); }
+.light .landing-brand, .light .landing-nav-links a, .light .landing-login, .light .landing-menu-toggle { color: var(--app-ink); }
+.light .landing-nav-links a:hover, .light .landing-login:hover, .light .landing-footer a:hover { color: #006e72; }
+.light .landing-mobile-nav { background: #f4f8fa; }.light .landing-mobile-nav a, .light .landing-mobile-motion, .light .landing-motion-toggle, .light .landing-motion-toggle span { color: #16434a; }
+.light .landing-hero { background: radial-gradient(ellipse at 72% 38%, #b7e8e4a3, transparent 44%), #f4f9fa; }
+.light .landing-hero h1 em, .light .landing-section h2 em, .light .landing-proof h2 em { color: #087378; }
+.light .landing-hero-badge { color: #21555a; border-color: #2d777947; background: #e6f5f2; }
+.light .landing-hero-description, .light .landing-trust, .light .landing-art-caption, .light .landing-hero-bottom, .light .landing-preview-copy > p:not(.landing-label), .light .landing-preview-points small, .light .landing-proof-card > div:last-child, .light .landing-footer-top > div:first-child p, .light .landing-footer-bottom { color: #405b65; }
+.light .landing-button-secondary { color: #15383f; border-color: #2d656e66; }.light .landing-button-secondary:hover { background: #dcefed; }
+.light .landing-intro, .light .landing-preview-section, .light .landing-privacy { background: #eaf3f4; }
+.light .landing-report { color: #eef6f3; --landing-line: rgba(197, 236, 233, .13); }
+.light .landing-features, .light .landing-proof, .light .landing-footer { background: #f4f8fa; }
+.light .landing-label, .light .landing-step-tag, .light .landing-card-foot, .light .landing-text-link, .light .landing-proof-card small, .light .landing-footer-links span { color: #286166; }
+.light .landing-card-3d, .light .landing-privacy-card { background: linear-gradient(145deg, #fff, #eef8f7); border-color: #35747737; box-shadow: var(--app-shadow); }
+.light .landing-step-number { color: #356a6b80; }.light .landing-step-icon, .light .landing-feature-top > span, .light .landing-preview-points > div > span, .light .landing-privacy-icon { color: #087378; background: #08737812; border-color: #08737835; }
+.light .landing-step-card > p:not(.landing-step-tag), .light .landing-feature-card p, .light .landing-privacy-card p, .light .landing-cta > p:not(.landing-label), .light .landing-cta-caption, .light .landing-footer-links a { color: #405b65; }
+.light .landing-cta { background: radial-gradient(ellipse at 50% 100%, #9edbd2a6, transparent 70%), #e7f5f3; border-color: #08737835; }
+.light .landing-text-link:hover { color: #003d40; }
+
+/* Authentication pages use the same palette while retaining their illustration. */
+.light .auth-page { --auth-ink: var(--app-ink); background: radial-gradient(ellipse at 20% 35%, #b6e4dea0, transparent 42%), #f4f8fa; }
+.light .auth-page :focus-visible { outline-color: #087378; }
+.light .auth-header, .light .auth-panel-top, .light .auth-footer, .light .auth-security { border-color: var(--app-line); }
+.light .auth-brand, .light .auth-back, .light .auth-intro h1, .light .auth-panel-heading h2 { color: var(--app-ink); }
+.light .auth-intro h1 em, .light .auth-kicker, .light .auth-panel-kicker, .light .auth-forgot-link, .light .auth-alternate-link { color: #087378; }
+.light .auth-intro-copy, .light .auth-trust, .light .auth-panel-heading > p:last-child, .light .auth-alternate, .light .auth-security, .light .auth-footer, .light .auth-panel-top { color: #405b65; }
+.light .auth-panel { background: linear-gradient(145deg, #fff, #edf7f6); border-color: #37747738; box-shadow: var(--app-shadow); }
+.light .auth-page .auth-label { color: #18383d; }.light .auth-page .auth-input { background: #fff; color: #102631; border-color: #55777b85; }.light .auth-page .auth-input::placeholder { color: #59737a; }
+.light .auth-forgot-link:hover, .light .auth-alternate-link:hover, .light .auth-back:hover { color: #004b50; }
+
+/* Existing workspace screens use explicit dark utilities; map them to light surfaces. */
+.light body > main:not(.auth-page) { background: var(--app-canvas); color: var(--app-ink); }
+.light body > main:not(.auth-page) header { background: #f4f8faed; border-color: var(--app-line); }
+.light body > main:not(.auth-page) [data-slot="card"], .light body > main:not(.auth-page) .bg-slate-900, .light body > main:not(.auth-page) .bg-slate-900\/80, .light body > main:not(.auth-page) .bg-slate-950, .light body > main:not(.auth-page) .bg-gradient-to-br { background: #fff; color: var(--app-ink); border-color: var(--app-line); }
+.light body > main:not(.auth-page) :is(.text-white, .text-slate-50, .text-slate-100, .text-slate-200) { color: #17333c; }
+.light body > main:not(.auth-page) :is(.text-slate-300, .text-slate-400, .text-slate-500) { color: #405b65; }
+.light body > main:not(.auth-page) :is(.text-cyan-100, .text-cyan-200, .text-cyan-300) { color: #006e73; }
+.light body > main:not(.auth-page) :is(.text-emerald-100, .text-emerald-200, .text-emerald-300) { color: #13634d; }
+.light body > main:not(.auth-page) :is(.text-amber-100, .text-amber-200, .text-amber-300) { color: #805009; }
+.light body > main:not(.auth-page) :is(.text-red-100, .text-red-200, .text-red-300) { color: #a12130; }
+.light body > main:not(.auth-page) :is(.border-white\/5, .border-white\/10, .border-white\/15, .border-slate-800) { border-color: var(--app-line); }
+.light body > main:not(.auth-page) :is(input, textarea, select) { background-color: #fff; color: var(--app-ink); border-color: #6c888e; }
+.light body > main:not(.auth-page) :is(input, textarea, select)::placeholder { color: #59737a; }
+.light body > main:not(.auth-page) :is(a, button, input, textarea, select):focus-visible { outline: 2px solid #087378; outline-offset: 3px; }

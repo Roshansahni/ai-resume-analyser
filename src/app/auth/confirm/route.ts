@@ -2,6 +2,7 @@ import { type EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
+import { getConfirmationErrorPath, getConfirmationSuccessPath } from "@/lib/auth/recovery";
 
 function getSafeNextPath(value: string | null) {
   if (
@@ -23,26 +24,38 @@ export async function GET(request: NextRequest) {
   const type = searchParams.get("type") as EmailOtpType | null;
   const next = getSafeNextPath(searchParams.get("next"));
 
-  const supabase = await createClient();
+  try {
+    const supabase = await createClient();
 
-  if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (code) {
+      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
-    if (!error) {
-      return NextResponse.redirect(new URL(next, origin));
+      if (!error) {
+        // Auth JS includes redirectType at runtime, although its public response
+        // type does not declare that optional field.
+        const redirectType = "redirectType" in data ? data.redirectType : null;
+        return NextResponse.redirect(new URL(
+          getConfirmationSuccessPath(next, typeof redirectType === "string" ? redirectType : null),
+          origin,
+        ));
+      }
     }
-  }
 
-  if (tokenHash && type) {
-    const { error } = await supabase.auth.verifyOtp({
-      token_hash: tokenHash,
-      type,
+    if (tokenHash && type) {
+      const { error } = await supabase.auth.verifyOtp({
+        token_hash: tokenHash,
+        type,
+      });
+
+      if (!error) {
+        return NextResponse.redirect(new URL(getConfirmationSuccessPath(next, type), origin));
+      }
+    }
+  } catch (error) {
+    console.error("Authentication confirmation failed", {
+      name: error instanceof Error ? error.name : "UnknownError",
     });
-
-    if (!error) {
-      return NextResponse.redirect(new URL(next, origin));
-    }
   }
 
-  return NextResponse.redirect(new URL("/auth/error", origin));
+  return NextResponse.redirect(new URL(getConfirmationErrorPath(next, type), origin));
 }

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
+import { hasStoredOriginal } from "@/lib/resume/storage";
 
 import { deleteResume, downloadResume } from "./actions";
 
@@ -15,6 +16,7 @@ function messageFor(error?: string, status?: string) {
     "resume-not-found": "That resume is no longer available.",
     "download-failed": "A secure download link could not be created. Please try again.",
     "delete-failed": "The resume record could not be deleted. Please try again.",
+    "original-not-retained": "The original file was discarded after processing and cannot be downloaded.",
   };
 
   const successes: Record<string, string> = {
@@ -42,7 +44,7 @@ export default async function ResumesPage({
 
   const { data: resumesData } = await supabase
     .from("resumes")
-    .select("id, file_name, file_type, file_size_bytes, processing_status, created_at")
+    .select("id, file_name, file_type, file_size_bytes, processing_status, created_at, file_url")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
 
@@ -91,15 +93,16 @@ export default async function ResumesPage({
                       {(resume.file_size_bytes / 1024 / 1024).toFixed(2)} MB ·{" "}
                       {resume.processing_status}
                     </p>
+                    {!hasStoredOriginal(resume.file_url) ? <p className="mt-1 text-xs text-slate-400">Original file discarded after processing</p> : null}
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <form action={downloadResume}>
+                  {hasStoredOriginal(resume.file_url) ? <form action={downloadResume}>
                     <input name="resumeId" type="hidden" value={resume.id} />
                     <Button aria-label={`Download ${resume.file_name}`} size="icon" type="submit" variant="outline">
                       <Download />
                     </Button>
-                  </form>
+                  </form> : null}
                   <form action={deleteResume}>
                     <input name="resumeId" type="hidden" value={resume.id} />
                     <Button aria-label={`Delete ${resume.file_name}`} size="icon" type="submit" variant="destructive">

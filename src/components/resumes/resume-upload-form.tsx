@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -13,19 +13,19 @@ import {
 } from "lucide-react";
 
 import {
-  getResumeFileValidationError,
-  MAX_RESUME_FILE_SIZE_LABEL,
-  RESUME_FILE_INPUT_ACCEPT,
-  SUPPORTED_RESUME_FORMATS_LABEL,
+  NEW_RESUME_UPLOAD_ACCEPT,
+  validateNewResumeUpload,
 } from "@/lib/resume/file-validation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { runAtsAnalysis } from "@/app/analysis/actions";
 
 type Feedback =
   | { type: "error"; message: string }
-  | { type: "success"; message: string }
+  | { type: "confirmation"; message: string }
+  | { type: "success"; message: string; resumeId?: string; confirmed?: boolean }
   | null;
 
 function formatFileSize(bytes: number) {
@@ -39,7 +39,9 @@ export function ResumeUploadForm() {
   const [file, setFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [isAnalyzing, startAnalysis] = useTransition();
   const [progress, setProgress] = useState(0);
+  const [stage, setStage] = useState<"checking" | "extracting">("checking");
   const [feedback, setFeedback] = useState<Feedback>(null);
 
   function clearSelectedFile() {
@@ -54,7 +56,7 @@ export function ResumeUploadForm() {
       return;
     }
 
-    const validationError = getResumeFileValidationError(
+    const validationError = validateNewResumeUpload(
       candidate.name,
       candidate.size,
       candidate.type,
@@ -69,7 +71,7 @@ export function ResumeUploadForm() {
     setFile(candidate);
   }
 
-  function uploadResume() {
+  function uploadResume(confirmed = false) {
     if (!file) {
       setFeedback({
         type: "error",
@@ -80,10 +82,12 @@ export function ResumeUploadForm() {
 
     setIsUploading(true);
     setProgress(0);
+    setStage("checking");
     setFeedback(null);
 
     const formData = new FormData();
     formData.append("file", file);
+    if (confirmed) formData.append("confirm", "true");
 
     const request = new XMLHttpRequest();
     request.open("POST", "/api/resumes/upload");
@@ -93,6 +97,7 @@ export function ResumeUploadForm() {
         setProgress(Math.round((event.loaded / event.total) * 100));
       }
     };
+    request.upload.onload = () => setStage("extracting");
 
     request.onerror = () => {
       setIsUploading(false);
@@ -105,10 +110,10 @@ export function ResumeUploadForm() {
     request.onload = () => {
       setIsUploading(false);
 
-      let response: { error?: string } = {};
+      let response: { error?: string; message?: string; error_code?: string; resume?: { id?: string }; detection?: { user_confirmed?: boolean } } = {};
 
       try {
-        response = JSON.parse(request.responseText) as { error?: string };
+        response = JSON.parse(request.responseText) as typeof response;
       } catch {
         response = {};
       }
@@ -119,14 +124,29 @@ export function ResumeUploadForm() {
         router.refresh();
         setFeedback({
           type: "success",
-          message: "Resume uploaded, stored privately, and text extracted successfully.",
+          message: "Text extracted successfully. Your original file was not retained.",
+          resumeId: response.resume?.id,
+          confirmed: response.detection?.user_confirmed,
         });
+        if (confirmed && response.resume?.id) {
+          const analysisData = new FormData();
+          analysisData.set("resumeId", response.resume.id);
+          startAnalysis(async () => {
+            try { await runAtsAnalysis(analysisData); }
+            catch { setFeedback({ type: "success", message: "The document was saved, but analysis did not start. Open the analysis page to try again.", resumeId: response.resume?.id, confirmed: true }); }
+          });
+        }
+        return;
+      }
+
+      if (response.error_code === "NEEDS_CONFIRMATION") {
+        setFeedback({ type: "confirmation", message: "We’re not sure this is a resume. Analyze anyway?" });
         return;
       }
 
       setFeedback({
         type: "error",
-        message: response.error ?? "Upload failed. Please try again.",
+        message: response.message ?? response.error ?? "Upload failed. Please try again.",
       });
     };
 
@@ -140,7 +160,7 @@ export function ResumeUploadForm() {
           <div
             className={`rounded-xl border-2 border-dashed p-10 text-center transition ${
               isDragging
-                ? "border-cyan-300 bg-cyan-300/10"
+                ? "scale-[1.01] border-cyan-300 bg-cyan-300/10 shadow-[0_0_40px_rgba(34,211,238,0.18)] motion-reduce:transform-none"
                 : "border-slate-700 bg-slate-950/40"
             }`}
             onDragEnter={(event) => {
@@ -163,21 +183,22 @@ export function ResumeUploadForm() {
 
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-400">
               Drag a resume file here, or choose one from your computer.
-              Files stay private to your account.
+              The original file is discarded after processing; extracted text stays private to your account.
             </p>
             <p className="mx-auto mt-2 max-w-md text-xs leading-5 text-slate-400">
               To verify the document, extracted text may be sent to OpenAI. Avoid uploading information you do not want processed by this service.
             </p>
 
             <p className="mt-2 text-xs text-slate-500">
-              Supported: {SUPPORTED_RESUME_FORMATS_LABEL} · Maximum file size: {MAX_RESUME_FILE_SIZE_LABEL}
+              Supported: PDF and DOCX · Maximum file size: 5 MB · PDF limit: 5 pages
             </p>
 
             <input
               ref={inputRef}
               className="hidden"
               type="file"
-              accept={RESUME_FILE_INPUT_ACCEPT}
+              accept={NEW_RESUME_UPLOAD_ACCEPT}
+              aria-label="Choose a PDF or DOCX resume"
               onChange={(event) => selectFile(event.target.files?.item(0) ?? null)}
             />
 
@@ -205,7 +226,7 @@ export function ResumeUploadForm() {
               <Button
                 aria-label="Remove selected file"
                 className="shrink-0"
-                disabled={isUploading}
+                disabled={isUploading || isAnalyzing}
                 onClick={() => {
                   clearSelectedFile();
                   setFeedback(null);
@@ -219,25 +240,26 @@ export function ResumeUploadForm() {
             </div>
           ) : null}
 
-          {isUploading ? (
+          {isUploading || isAnalyzing ? (
             <div className="mt-5 space-y-2">
               <div className="flex justify-between text-sm text-slate-300">
-                <span>Uploading securely…</span>
-                <span>{progress}%</span>
+                <span>{isAnalyzing ? "Analyzing and building report…" : stage === "checking" ? "Checking document…" : "Extracting text and checking resume…"}</span>
+                {!isAnalyzing ? <span>{progress}%</span> : null}
               </div>
-              <Progress value={progress} />
+              {!isAnalyzing ? <Progress value={progress} aria-label="Upload progress" /> : null}
+              <p className="text-xs leading-5 text-slate-400" role="status">Checking document → Extracting text → Analyzing → Building report. Analysis begins when you select Analyse resume.</p>
             </div>
           ) : null}
 
           <Button
             className="mt-6 w-full bg-cyan-400 text-slate-950 hover:bg-cyan-300"
-            disabled={!file || isUploading}
-            onClick={uploadResume}
+            disabled={!file || isUploading || isAnalyzing}
+            onClick={() => uploadResume()}
             type="button"
           >
-            {isUploading ? (
+            {isUploading || isAnalyzing ? (
               <>
-                <LoaderCircle className="animate-spin" />
+                <LoaderCircle className="animate-spin motion-reduce:animate-none" />
                 Processing resume
               </>
             ) : (
@@ -255,6 +277,16 @@ export function ResumeUploadForm() {
           <CircleAlert className="text-red-300" />
           <AlertTitle>Upload failed</AlertTitle>
           <AlertDescription>{feedback.message}</AlertDescription>
+          <Button type="button" variant="outline" className="mt-3 border-red-300/40 bg-transparent text-red-100" onClick={() => inputRef.current?.click()}>Upload another file</Button>
+        </Alert>
+      ) : null}
+
+      {feedback?.type === "confirmation" ? (
+        <Alert role="alert" className="border-amber-400/40 bg-amber-400/10 text-amber-50">
+          <CircleAlert className="text-amber-300" />
+          <AlertTitle>Confirm this document</AlertTitle>
+          <AlertDescription>{feedback.message} Results may be less accurate.</AlertDescription>
+          <div className="mt-4 flex flex-wrap gap-2"><Button type="button" onClick={() => uploadResume(true)} className="bg-cyan-300 text-slate-950">Analyze anyway</Button><Button type="button" variant="outline" className="border-amber-300/40 bg-transparent text-amber-50" onClick={() => inputRef.current?.click()}>Upload another file</Button></div>
         </Alert>
       ) : null}
 
@@ -264,8 +296,9 @@ export function ResumeUploadForm() {
           <AlertTitle>Resume ready</AlertTitle>
           <AlertDescription>
             {feedback.message}{" "}
-            <Link className="font-medium text-cyan-300 underline" href="/dashboard">
-              View dashboard
+            {feedback.confirmed ? "You confirmed this document; results may be less accurate. " : null}
+            <Link className="font-medium text-cyan-300 underline" href={feedback.resumeId ? `/analysis?resume=${encodeURIComponent(feedback.resumeId)}` : "/dashboard"}>
+              {feedback.resumeId ? "Open resume analysis" : "View dashboard"}
             </Link>
           </AlertDescription>
         </Alert>

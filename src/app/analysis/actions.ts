@@ -3,9 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { createAiResumeFeedback } from "@/lib/ai/resume-feedback";
-import { classifyResume } from "@/lib/resume/classification";
-import { RESUME_UPLOAD_CONFIG } from "@/lib/config/resume";
+import { AiNotResumeError, createAiResumeFeedback } from "@/lib/ai/resume-feedback";
+import { isEligibleResume } from "@/lib/resume/eligibility";
 import { createImprovementRows } from "@/lib/analysis/improvements";
 import {
   analyseResume,
@@ -35,7 +34,7 @@ export async function runAtsAnalysis(formData: FormData) {
 
   const { data: resume } = await supabase
     .from("resumes")
-    .select("id, raw_text")
+    .select("id, raw_text, parsed_data")
     .eq("id", resumeId)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -44,7 +43,7 @@ export async function runAtsAnalysis(formData: FormData) {
     redirect(analysisUrl(resumeId, "&error=missing-text"));
   }
 
-  if (!classifyResume(resume.raw_text, RESUME_UPLOAD_CONFIG.resumeConfidenceThreshold).is_resume) {
+  if (!isEligibleResume(resume.raw_text, resume.parsed_data)) {
     redirect(analysisUrl(resumeId, "&error=not-resume"));
   }
 
@@ -143,7 +142,7 @@ export async function runJobMatch(formData: FormData) {
   const [{ data: resume }, { data: job }] = await Promise.all([
     supabase
       .from("resumes")
-      .select("id, raw_text")
+      .select("id, raw_text, parsed_data")
       .eq("id", resumeId)
       .eq("user_id", user.id)
       .maybeSingle(),
@@ -159,7 +158,7 @@ export async function runJobMatch(formData: FormData) {
     redirect(analysisUrl(resumeId, "&error=matching-data"));
   }
 
-  if (!classifyResume(resume.raw_text, RESUME_UPLOAD_CONFIG.resumeConfidenceThreshold).is_resume) {
+  if (!isEligibleResume(resume.raw_text, resume.parsed_data)) {
     redirect(analysisUrl(resumeId, "&error=not-resume"));
   }
 
@@ -281,7 +280,7 @@ export async function generateAiFeedback(formData: FormData) {
     await Promise.all([
       supabase
         .from("resumes")
-        .select("raw_text")
+        .select("raw_text, parsed_data")
         .eq("id", resumeId)
         .eq("user_id", user.id)
         .maybeSingle(),
@@ -306,7 +305,7 @@ export async function generateAiFeedback(formData: FormData) {
     redirect(analysisUrl(resumeId, `&analysis=${analysisId}&error=ai-failed`));
   }
 
-  if (!classifyResume(resume.raw_text, RESUME_UPLOAD_CONFIG.resumeConfidenceThreshold).is_resume) {
+  if (!isEligibleResume(resume.raw_text, resume.parsed_data)) {
     redirect(analysisUrl(resumeId, "&error=not-resume"));
   }
 
@@ -342,6 +341,14 @@ export async function generateAiFeedback(formData: FormData) {
       throw error;
     }
   } catch (error) {
+    if (error instanceof AiNotResumeError) {
+      const parsed = resume.parsed_data && typeof resume.parsed_data === "object" && !Array.isArray(resume.parsed_data) ? resume.parsed_data : {};
+      const existingGate = "document_gate" in parsed && parsed.document_gate && typeof parsed.document_gate === "object" && !Array.isArray(parsed.document_gate) ? parsed.document_gate : {};
+      const { error: rejectionError } = await supabase.from("resumes").update({ parsed_data: { ...parsed, document_gate: { ...existingGate, accepted: false, ai_rejected: true } } }).eq("id", resumeId).eq("user_id", user.id);
+      if (rejectionError) console.error("Resume rejection update failed", { code: rejectionError.code });
+      revalidatePath("/analysis");
+      redirect(analysisUrl(resumeId, "&error=not-resume"));
+    }
     console.error("AI feedback failed", {
       error: error instanceof Error ? error.name : "unknown",
     });

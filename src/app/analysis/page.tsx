@@ -21,8 +21,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
-import { classifyResume } from "@/lib/resume/classification";
-import { RESUME_UPLOAD_CONFIG } from "@/lib/config/resume";
+import { isEligibleResume } from "@/lib/resume/eligibility";
+import { DownloadReport } from "@/components/analysis/download-report";
 
 import {
   generateAiFeedback,
@@ -102,9 +102,9 @@ export default async function AnalysisPage({
   const resumeId = selectedResume?.id ?? "";
   const jobId = selectedJob?.id;
   const { data: selectedText } = resumeId
-    ? await supabase.from("resumes").select("raw_text").eq("id", resumeId).eq("user_id", user.id).maybeSingle()
+    ? await supabase.from("resumes").select("raw_text, parsed_data").eq("id", resumeId).eq("user_id", user.id).maybeSingle()
     : { data: null };
-  const validResume = Boolean(selectedText?.raw_text && classifyResume(selectedText.raw_text, RESUME_UPLOAD_CONFIG.resumeConfidenceThreshold).is_resume);
+  const validResume = params.error !== "not-resume" && Boolean(selectedText?.raw_text && isEligibleResume(selectedText.raw_text, selectedText.parsed_data));
 
   const [
     selectedAnalysisResult,
@@ -198,6 +198,11 @@ export default async function AnalysisPage({
     typeof analysisJson.ai_feedback === "string"
       ? analysisJson.ai_feedback
       : null;
+  const parsedData = selectedText?.parsed_data && typeof selectedText.parsed_data === "object" && !Array.isArray(selectedText.parsed_data) ? selectedText.parsed_data as Record<string, unknown> : {};
+  const gate = parsedData.document_gate && typeof parsedData.document_gate === "object" && !Array.isArray(parsedData.document_gate) ? parsedData.document_gate as Record<string, unknown> : {};
+  const documentSignals = toStringArray(gate.signals);
+  const atsWarnings = toStringArray(analysisJson.atsWarnings);
+  const weakBullets: { original: string; suggestion: string }[] = Array.isArray(analysisJson.weakBullets) ? analysisJson.weakBullets.filter((item: unknown): item is { original: string; suggestion: string } => Boolean(item && typeof item === "object" && "original" in item && typeof item.original === "string" && "suggestion" in item && typeof item.suggestion === "string")) : [];
   const alert = errorMessage(params.error) ?? (resumeId && !validResume ? errorMessage("not-resume") : undefined);
 
   return (
@@ -247,12 +252,15 @@ export default async function AnalysisPage({
               resumes={resumes}
             />
 
+            {validResume && (documentSignals.length > 0 || gate.user_confirmed === true) ? <Card className="border-cyan-300/20 bg-slate-900/80"><CardHeader><CardTitle>{gate.user_confirmed === true ? "Document accepted after confirmation" : "Why we think this is a resume"}</CardTitle><CardDescription className="text-slate-300">{gate.user_confirmed === true ? "You chose to continue with an uncertain document. Results may be less accurate." : "Signals detected before analysis."}</CardDescription></CardHeader><CardContent><ul className="grid gap-2 text-sm text-slate-200 sm:grid-cols-2">{documentSignals.map((signal) => <li key={signal} className="flex gap-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-cyan-300" />{signal}</li>)}</ul></CardContent></Card> : null}
+
             {analysis ? (
               <>
+                <div className="flex justify-end"><DownloadReport report={{ filename: selectedResume?.file_name ?? "resume", overall: analysis.ats_score, categoryScores: [{ label: "Keywords", value: analysis.keyword_score }, { label: "Skills", value: analysis.skill_score }, { label: "Experience", value: analysis.experience_score }, { label: "Education", value: analysis.education_score }, { label: "Formatting", value: analysis.formatting_score }, { label: "Projects", value: analysis.project_score }], strengths, weaknesses, suggestions, atsWarnings, matchScore: match?.match_score, matchedSkills, missingSkills }} /></div>
                 <section className="grid gap-5 lg:grid-cols-[0.8fr_1.2fr]">
                   <Card className="border-cyan-300/30 bg-slate-900/80">
                     <CardHeader><p className="text-sm text-slate-400">Overall ATS score</p><CardTitle className="text-5xl text-cyan-300">{analysis.ats_score}/100</CardTitle><CardDescription className="text-slate-400">Generated {formatDate(analysis.created_at)}</CardDescription></CardHeader>
-                    <CardContent className="grid grid-cols-2 gap-3 text-sm text-slate-300"><span>Keywords: {analysis.keyword_score}</span><span>Skills: {analysis.skill_score}</span><span>Experience: {analysis.experience_score}</span><span>Education: {analysis.education_score}</span><span>Formatting: {analysis.formatting_score}</span><span>Projects: {analysis.project_score}</span></CardContent>
+                    <CardContent className="grid grid-cols-1 gap-3 text-sm text-slate-300 sm:grid-cols-2">{[["Keywords", analysis.keyword_score], ["Skills", analysis.skill_score], ["Experience", analysis.experience_score], ["Education", analysis.education_score], ["Formatting", analysis.formatting_score], ["Projects", analysis.project_score]].map(([label, value]) => <div key={String(label)}><div className="mb-1 flex justify-between gap-3"><span>{label}</span><span>{value}/100</span></div><progress className="h-2 w-full accent-cyan-300" aria-label={`${label} score`} value={Number(value) || 0} max={100} /></div>)}</CardContent>
                   </Card>
                   <Card className="border-white/10 bg-slate-900/80">
                     <CardHeader><CardTitle>Analysis history</CardTitle><CardDescription className="text-slate-400">Select an earlier ATS report for this resume.</CardDescription></CardHeader>
@@ -261,6 +269,8 @@ export default async function AnalysisPage({
                     </CardContent>
                   </Card>
                 </section>
+
+                {atsWarnings.length || weakBullets.length ? <section className="grid gap-5 lg:grid-cols-2"><Card className="border-amber-300/20 bg-slate-900/80"><CardHeader><CardTitle>ATS warnings</CardTitle><CardDescription className="text-slate-300">Review these checks before applying.</CardDescription></CardHeader><CardContent className="space-y-2 text-sm leading-6 text-slate-200">{atsWarnings.map((item) => <p key={item}>• {item}</p>)}</CardContent></Card><Card className="border-white/10 bg-slate-900/80"><CardHeader><CardTitle>Bullet improvements</CardTitle></CardHeader><CardContent className="space-y-3 text-sm text-slate-200">{weakBullets.length ? weakBullets.map((item) => <div key={item.original} className="rounded-lg border border-white/10 p-3"><p>“{item.original}”</p><p className="mt-2 text-cyan-100">{item.suggestion}</p></div>) : <p className="text-slate-400">No weak bullet phrasing was detected.</p>}</CardContent></Card></section> : null}
 
                 <section className="grid gap-5 lg:grid-cols-3">
                   <Card className="border-white/10 bg-slate-900/80"><CardHeader><CardTitle>Strengths</CardTitle></CardHeader><CardContent className="space-y-2 text-sm text-emerald-100">{strengths.length ? strengths.map((item) => <p key={item}><CheckCircle2 className="mr-2 inline size-4 text-emerald-300" />{item}</p>) : <p className="text-slate-400">No strengths were generated.</p>}</CardContent></Card>

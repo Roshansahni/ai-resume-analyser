@@ -1,0 +1,28 @@
+import { expect, test } from "@playwright/test";
+
+for (const width of [375, 1280]) {
+  test(`password recovery uses the updated responsive design at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+
+    await page.goto("/forgot-password");
+    await expect(page.locator(".auth-page")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /reset your password/i })).toBeVisible();
+    await expect(page.getByLabel("Email address")).toBeVisible();
+    await expect(page.getByRole("button", { name: /send recovery link/i })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
+
+    await page.getByRole("button", { name: /switch to light theme/i }).click();
+    await expect(page.locator("html")).toHaveClass(/light/);
+    await page.goto("/reset-password");
+    await expect(page.locator(".auth-page")).toBeVisible();
+    await expect(page.locator("html")).toHaveClass(/light/);
+    await expect(page.getByRole("heading", { name: /choose a new password/i })).toBeVisible();
+    await page.getByLabel("New password", { exact: true }).fill("example-password-1");
+    await page.getByLabel("Confirm new password").fill("example-password-2");
+    await page.getByRole("button", { name: /update password/i }).click();
+    await expect(page.getByText("Passwords do not match")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}

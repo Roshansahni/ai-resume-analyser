@@ -1,4 +1,5 @@
 import { ATS_SCORE_WEIGHTS } from "../config/resume";
+import { extractResumeDetails } from "./resume-sections";
 
 const SKILLS = [
   "javascript",
@@ -144,6 +145,7 @@ export function analyseResume(rawText: string) {
     weaknesses,
     suggestions,
     analysisJson: {
+      ...extractResumeDetails(rawText),
       detectedSkills: skills,
       actionVerbs,
       measurableAchievements: metrics.length,

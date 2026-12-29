@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
+import { hasStoredOriginal } from "@/lib/resume/storage";
 
 function resumesUrl(query: string) {
   return `/resumes?${query}`;
@@ -27,6 +28,7 @@ export async function downloadResume(formData: FormData) {
     .maybeSingle();
 
   if (!resume) redirect(resumesUrl("error=resume-not-found"));
+  if (!hasStoredOriginal(resume.file_url)) redirect(resumesUrl("error=original-not-retained"));
 
   const { data, error } = await supabase.storage
     .from("resumes")
@@ -72,9 +74,9 @@ export async function deleteResume(formData: FormData) {
     redirect(resumesUrl("error=delete-failed"));
   }
 
-  const { error: storageError } = await supabase.storage
-    .from("resumes")
-    .remove([resume.file_url]);
+  const storageError = hasStoredOriginal(resume.file_url)
+    ? (await supabase.storage.from("resumes").remove([resume.file_url])).error
+    : null;
 
   revalidatePath("/resumes");
   revalidatePath("/dashboard");

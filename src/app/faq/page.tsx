@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 const questions = [
   {
     question: "Which resume formats can I upload?",
-    answer: "The upload workflow supports PDF, DOC, DOCX, TXT, Markdown, RTF, HTML, HTM, and ODT. Text is extracted from the original document; files are never renamed or treated as a different format.",
+    answer: "New uploads accept PDF and DOCX files up to 5 MB. PDFs may have at most five pages. Text is extracted from the original document, which is discarded after processing.",
   },
   {
     question: "What happens with a scanned PDF?",
@@ -23,11 +23,11 @@ const questions = [
   },
   {
     question: "Can I compare more than one resume?",
-    answer: "Yes. Each uploaded document is kept in your private resume library. Select a resume from the analysis page to view its report or produce an updated analysis.",
+    answer: "Yes. Extracted text and reports are kept in your private resume library. Select a resume from the analysis page to view its report. Original files from new uploads are not retained.",
   },
   {
     question: "Who can access my resume?",
-    answer: "Your records are stored behind authenticated, user-scoped database and storage policies. The application queries your account's records only after you sign in.",
+    answer: "Your extracted text and reports are stored behind authenticated, user-scoped database policies. The original file is discarded after processing. Ambiguous documents may be sent to OpenAI for classification, and AI feedback is optional.",
   },
   {
     question: "I forgot my password. What should I do?",
