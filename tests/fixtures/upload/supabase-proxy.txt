@@ -1,0 +1,6 @@
+import { NextResponse } from "next/server";
+export async function updateSession() {
+  const response = NextResponse.next();
+  response.headers.set("x-upload-test-fixture", "synthetic");
+  return response;
+}

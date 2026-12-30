@@ -103,7 +103,7 @@ export function ResumeUploadForm() {
       setIsUploading(false);
       setFeedback({
         type: "error",
-        message: "Network error. Check your connection and try again.",
+        message: "The upload connection was interrupted before a response arrived. Check your connection and your resume library before retrying to avoid a duplicate.",
       });
     };
 
@@ -159,11 +159,15 @@ export function ResumeUploadForm() {
   }
 
   return (
-    <div className="space-y-5">
-      <Card className="border-slate-700 bg-slate-900/80">
-        <CardContent className="p-6">
+    <div className="upload-form space-y-5">
+      <Card className="upload-form-card border-slate-700 bg-slate-900/80">
+        <CardContent className="upload-form-content p-6">
+          <div className="upload-form-heading">
+            <div><p className="upload-card-label">STEP 01 / YOUR RESUME</p><h2>Add your document</h2><p>Choose a file to start your analysis.</p></div>
+            <span className="upload-form-counter" aria-hidden="true">01 <span>/</span> 03</span>
+          </div>
           <div
-            className={`resume-dropzone rounded-xl border-2 border-dashed p-10 text-center transition ${
+            className={`resume-dropzone upload-dropzone rounded-xl border-2 border-dashed p-10 text-center transition ${
               isDragging
                 ? "scale-[1.01] border-cyan-300 bg-cyan-300/10 shadow-[0_0_40px_rgba(34,211,238,0.18)] motion-reduce:transform-none"
                 : "border-slate-700 bg-slate-950/40"
@@ -180,11 +184,11 @@ export function ResumeUploadForm() {
               selectFile(event.dataTransfer.files.item(0));
             }}
           >
-            <Upload className="mx-auto mb-4 size-10 text-cyan-300" />
+            <span className="upload-drop-icon"><Upload className="size-7" aria-hidden="true" /></span>
 
-            <h2 className="text-xl font-semibold text-white">
+            <h3 className="upload-drop-title text-xl font-semibold text-white">
               Upload your resume
-            </h2>
+            </h3>
 
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-400">
               Drag a resume file here, or choose one from your computer.
@@ -208,7 +212,7 @@ export function ResumeUploadForm() {
             />
 
             <Button
-              className="mt-6 bg-cyan-400 text-slate-950 hover:bg-cyan-300"
+              className="upload-choose mt-6 bg-cyan-400 text-slate-950 hover:bg-cyan-300"
               type="button"
               onClick={() => inputRef.current?.click()}
             >
@@ -217,7 +221,7 @@ export function ResumeUploadForm() {
           </div>
 
           {file ? (
-            <div className="resume-selected-file mt-5 flex items-center justify-between gap-4 rounded-lg border border-slate-700 bg-slate-950/60 p-4">
+            <div className="resume-selected-file upload-selected mt-5 flex items-center justify-between gap-4 rounded-lg border border-slate-700 bg-slate-950/60 p-4">
               <div className="flex min-w-0 items-center gap-3">
                 <FileText className="size-7 shrink-0 text-cyan-300" />
                 <div className="min-w-0">
@@ -257,7 +261,7 @@ export function ResumeUploadForm() {
           ) : null}
 
           <Button
-            className="mt-6 w-full bg-cyan-400 text-slate-950 hover:bg-cyan-300"
+            className="upload-submit mt-6 w-full bg-cyan-400 text-slate-950 hover:bg-cyan-300"
             disabled={!file || isUploading || isAnalyzing}
             onClick={() => uploadResume()}
             type="button"

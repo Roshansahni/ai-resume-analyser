@@ -1,0 +1,25 @@
+// Synthetic in-memory Supabase adapter; used only by run-upload-fixture.mjs.
+export async function createClient() {
+  return {
+    auth: {
+      async getUser() {
+        return { data: { user: { id: "fixture-user", email: "candidate@example.test" } }, error: null };
+      },
+    },
+    from() {
+      return {
+        insert(row: { file_name: string }) {
+          return {
+            select() {
+              return {
+                async single() {
+                  return { data: { id: "fixture-resume", file_name: row.file_name }, error: null };
+                },
+              };
+            },
+          };
+        },
+      };
+    },
+  };
+}

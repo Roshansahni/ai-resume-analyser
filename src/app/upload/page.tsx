@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { ArrowLeft, Check, FileText, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, Check, FileText, LockKeyhole, ScanLine, ShieldCheck, Sparkles } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { ResumeUploadForm } from "@/components/resumes/resume-upload-form";
 import { WorkspaceHeader } from "@/components/workspace/workspace-header";
 import { createClient } from "@/lib/supabase/server";
+import "./upload.css";
 
 export default async function UploadPage() {
   const supabase = await createClient();
@@ -18,34 +19,39 @@ export default async function UploadPage() {
   }
 
   return (
-    <main className="workspace-page min-h-screen bg-slate-950 text-slate-100">
+    <main className="workspace-page upload-page min-h-screen bg-slate-950 text-slate-100">
       <WorkspaceHeader active="upload" />
-      <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
-        <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm text-cyan-300 transition hover:text-cyan-100"><ArrowLeft className="size-4" aria-hidden="true" /> Back to dashboard</Link>
-        <div className="mb-10 mt-8 border-b border-white/10 pb-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-300">Your private workspace / Upload resume</p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Add a resume for analysis</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-400 sm:text-base">Start with your resume. We extract and check the text so you can explore your strengths and prepare for your next opportunity.</p>
-        </div>
+      <div className="upload-shell">
+        <Link href="/dashboard" className="upload-back"><ArrowLeft className="size-4" aria-hidden="true" /> Back to dashboard</Link>
+        <header className="upload-heading">
+          <div>
+            <p className="upload-eyebrow"><span aria-hidden="true" /> YOUR PRIVATE WORKSPACE</p>
+            <h1>Every great next step<br /><em>starts here.</em></h1>
+            <p className="upload-intro">Add your resume to get a clearer view of your strengths and discover opportunities to improve.</p>
+          </div>
+          <div className="upload-heading-badge"><LockKeyhole size={16} aria-hidden="true" /><span>PRIVATE BY DESIGN<small>Your workspace, your data</small></span></div>
+        </header>
 
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="upload-content">
           <ResumeUploadForm />
-          <aside className="space-y-5" aria-label="Upload guidance">
-            <section className="rounded-2xl border border-white/10 bg-slate-900/80 p-6 shadow-xl">
-              <span className="grid size-11 place-items-center rounded-xl border border-cyan-300/20 bg-cyan-300/10 text-cyan-300"><FileText className="size-5" aria-hidden="true" /></span>
-              <h2 className="mt-5 text-lg font-semibold text-white">Before you upload</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-400">For the clearest analysis, use a text-based resume with recognizable section headings.</p>
-              <ul className="mt-5 space-y-3 text-sm text-slate-300">
-                <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-cyan-300" aria-hidden="true" /> PDF or DOCX, up to 5 MB</li>
-                <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-cyan-300" aria-hidden="true" /> Up to five pages for PDF files</li>
-                <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-cyan-300" aria-hidden="true" /> Text-based documents work best</li>
+          <aside className="upload-sidebar" aria-label="Upload guidance">
+            <section className="upload-guide">
+              <div className="upload-guide-top"><span className="upload-guide-icon"><FileText size={20} aria-hidden="true" /></span><span className="upload-guide-number">01</span></div>
+              <p className="upload-card-label">A LITTLE PREPARATION</p>
+              <h2>Before you upload</h2>
+              <p>For the clearest analysis, use a text-based resume with recognizable section headings.</p>
+              <ul className="upload-checklist">
+                <li><Check size={16} aria-hidden="true" /> PDF or DOCX, up to 5 MB</li>
+                <li><Check size={16} aria-hidden="true" /> Up to five pages for PDF files</li>
+                <li><Check size={16} aria-hidden="true" /> Text-based documents work best</li>
               </ul>
             </section>
-            <section className="rounded-2xl border border-white/10 bg-slate-900/80 p-6 shadow-xl">
-              <span className="grid size-11 place-items-center rounded-xl border border-cyan-300/20 bg-cyan-300/10 text-cyan-300"><ShieldCheck className="size-5" aria-hidden="true" /></span>
-              <h2 className="mt-5 text-lg font-semibold text-white">Designed for privacy</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-400">Your original file is discarded after processing. Extracted text and results remain private to your account.</p>
-              <p className="mt-4 flex items-center gap-2 text-xs text-cyan-300"><Sparkles className="size-4" aria-hidden="true" /> Ready for your next step</p>
+            <section className="upload-guide upload-privacy">
+              <div className="upload-guide-top"><span className="upload-guide-icon"><ShieldCheck size={20} aria-hidden="true" /></span><span className="upload-guide-number">02</span></div>
+              <p className="upload-card-label">YOUR DATA MATTERS</p>
+              <h2>Designed for privacy</h2>
+              <p>Your original file is discarded after processing. Extracted text and results remain private to your account.</p>
+              <div className="upload-guide-footer"><Sparkles size={15} aria-hidden="true" /> Ready for your next step <ScanLine size={17} aria-hidden="true" /></div>
             </section>
           </aside>
         </div>
