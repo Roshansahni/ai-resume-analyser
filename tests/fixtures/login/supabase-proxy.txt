@@ -1,0 +1,9 @@
+import { NextResponse, type NextRequest } from "next/server";
+export async function updateSession(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith("/dashboard") && request.cookies.get("fixture-session")?.value !== "authenticated") {
+    const url = new URL("/login", request.url);
+    url.searchParams.set("next", request.nextUrl.pathname);
+    return NextResponse.redirect(url);
+  }
+  return NextResponse.next();
+}

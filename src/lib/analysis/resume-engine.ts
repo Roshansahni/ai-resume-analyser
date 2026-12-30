@@ -9,6 +9,9 @@ const SKILLS = [
   "node.js",
   "python",
   "java",
+  "c++",
+  "c#",
+  ".net",
   "sql",
   "postgresql",
   "mongodb",
@@ -52,13 +55,13 @@ function escapeRegExp(value: string) {
 function has(text: string, value: string) {
   const escapedValue = escapeRegExp(value);
   return new RegExp(
-    `(^|[^a-z0-9])${escapedValue}(?=$|[^a-z0-9])`,
+    `(^|[^a-z0-9+#])${escapedValue}(?=$|[^a-z0-9+#])`,
     "i",
   ).test(text);
 }
 
 function score(value: number) {
-  return Math.max(0, Math.min(100, Math.round(value)));
+  return Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : 0;
 }
 
 export function calculateAtsScore(scores: { keyword: number; skill: number; experience: number; education: number; projects: number; formatting: number }) {
@@ -172,7 +175,9 @@ export function matchResumeToJob(resumeText: string, jobDescription: string) {
       : score((matchedSkills.length / jobSkills.length) * 100);
 
   const recommendations =
-    missingSkills.length > 0
+    jobSkills.length === 0
+      ? ["No recognized skills were detected in this job description. Add specific skills or technologies to compare."]
+      : missingSkills.length > 0
       ? missingSkills.slice(0, 5).map(
           (skill) =>
             `If you have experience with ${skill}, add it to your Skills, Projects, or Experience section.`,
