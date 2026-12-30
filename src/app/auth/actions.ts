@@ -255,7 +255,7 @@ export async function requestPasswordReset(input: {
       status: "success",
       title: "Check your email",
       description:
-        "If an account exists for this address, a secure link will arrive shortly. Open it in the same browser and device where you requested it; check your spam folder if needed.",
+        "If an account exists for this address, a secure link will arrive shortly. Use the latest email. Check your spam folder if needed.",
     };
   } catch (error) {
     console.error("Password-reset request failed", {
@@ -271,6 +271,7 @@ export async function requestPasswordReset(input: {
 
 export async function updatePassword(input: {
   password: string;
+  tokenHash?: string;
 }): Promise<PasswordRecoveryResult> {
   if (input.password.length < 8) {
     return {
@@ -282,6 +283,19 @@ export async function updatePassword(input: {
 
   try {
     const supabase = await createClient();
+    // Verify only on explicit submission. A mail preview must never redeem the link.
+    if (input.tokenHash !== undefined) {
+      if (!input.tokenHash || input.tokenHash.length > 512) {
+        return { status: "error", title: "Invalid recovery link", description: "Request a new link and open the entire URL." };
+      }
+      const { error } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: input.tokenHash });
+      if (error) {
+        if (!error.status || error.status >= 500 || error.status === 429) {
+          return { status: "error", title: "Verification temporarily unavailable", description: "Wait a moment and try again." };
+        }
+        return { status: "error", title: "This recovery link is invalid or has already been used", description: "Request a new link and use the latest email." };
+      }
+    }
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -289,7 +303,7 @@ export async function updatePassword(input: {
     if (!user) {
       return {
         status: "error",
-        title: "Your recovery link has expired",
+        title: "No verified recovery session found",
         description: "Request a new password-reset link and open it in this browser.",
       };
     }
@@ -304,7 +318,7 @@ export async function updatePassword(input: {
       return {
         status: "error",
         title: "Unable to update your password",
-        description: "The reset link may have expired. Request a new link and try again.",
+        description: "Password update failed. Request a fresh link and try a different password.",
       };
     }
 

@@ -11,5 +11,5 @@ export default async function ResetPasswordPage({ searchParams }: {
   searchParams: Promise<{ error?: string }>;
 }) {
   const { error } = await searchParams;
-  return <PasswordRecoveryForm mode="reset" recoveryLinkFailed={error === "recovery-link"} />;
+  return <PasswordRecoveryForm mode="reset" recoveryLinkFailed={error === "recovery-link" || error === "recovery-browser"} missingVerifier={error === "recovery-browser"} />;
 }

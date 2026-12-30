@@ -23,12 +23,14 @@ type Feedback = {
 
 const inputClassName = "auth-input";
 
-export function PasswordRecoveryForm({ mode, recoveryLinkFailed = false }: { mode: Mode; recoveryLinkFailed?: boolean }) {
+export function PasswordRecoveryForm({ mode, recoveryLinkFailed = false, missingVerifier = false }: { mode: Mode; recoveryLinkFailed?: boolean; missingVerifier?: boolean }) {
   const router = useRouter();
   const [feedback, setFeedback] = useState<Feedback | null>(recoveryLinkFailed ? {
     type: "error",
-    title: "This recovery link could not be verified",
-    description: "It may have expired, been used already, or been opened in a different browser. Request a new link and open it on this same device and browser.",
+    title: missingVerifier ? "Open the link in the original browser" : "This recovery link could not be verified",
+    description: missingVerifier
+      ? "This window is missing the browser data needed to verify the request. Request a fresh link and paste it directly into the browser profile where you requested it."
+      : "Request a new link and use the latest email.",
   } : null);
   const [isLoading, setIsLoading] = useState(false);
   const isRequest = mode === "request";
@@ -66,7 +68,14 @@ export function PasswordRecoveryForm({ mode, recoveryLinkFailed = false }: { mod
         return;
       }
 
-      const result = await updatePassword({ password });
+      const fragment = new URLSearchParams(window.location.hash.slice(1));
+      // A stripped email fragment must never fall back to a signed-in account.
+      const fromEmail = new URLSearchParams(window.location.search).get("recovery") === "email";
+      const tokenHash = fragment.get("token_hash") ?? (fromEmail ? "" : undefined);
+      const result = await updatePassword({ password, tokenHash });
+      if (result.status === "success" && tokenHash) {
+        window.history.replaceState(window.history.state, "", window.location.pathname);
+      }
       setFeedback({
         type: result.status === "error" ? "error" : "success",
         title: result.title,
@@ -123,7 +132,7 @@ export function PasswordRecoveryForm({ mode, recoveryLinkFailed = false }: { mod
               <p className="auth-panel-kicker">{isRequest ? "LET’S GET YOU BACK IN" : "ONE FINAL STEP"}</p>
               <h2 id="recovery-form-title">{isRequest ? "Reset your password" : "Choose a new password"}</h2>
               <p>{isRequest
-                ? "Enter your email and we will send a secure recovery link. Open it in this same browser and on this device."
+                ? "Enter your email and we will send a secure recovery link. Use the most recent link."
                 : "Create a strong password for your AI Resume Analyser account."}</p>
             </div>
             <form className="auth-form" onSubmit={handleSubmit}>
@@ -142,7 +151,7 @@ export function PasswordRecoveryForm({ mode, recoveryLinkFailed = false }: { mod
                   />
                 </div>
               ) : (
-                <>
+                <fieldset disabled={recoveryLinkFailed} className="grid gap-5">
                   <div className="space-y-2">
                     <Label htmlFor="password" className="auth-label">New password</Label>
                     <Input
@@ -169,7 +178,7 @@ export function PasswordRecoveryForm({ mode, recoveryLinkFailed = false }: { mod
                       required
                     />
                   </div>
-                </>
+                </fieldset>
               )}
 
               {feedback ? (

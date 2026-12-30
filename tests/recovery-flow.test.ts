@@ -125,3 +125,36 @@ test("short passwords and unavailable services do not change a password", async 
     assert.equal((await requestPasswordReset({ email: knownEmail })).status, "error");
   } finally { console.error = originalError; providerFailure = false; }
 });
+
+test("an email opened without request cookies verifies on submit and fails closed on replay", async () => {
+  sessionActive = false;
+  tokenUsed = false;
+  const input = { password: "replacement-synthetic-password", tokenHash: validToken };
+  assert.equal((await updatePassword(input)).status, "success");
+  assert.ok(tokenUsed);
+  assert.equal(password, input.password);
+  sessionActive = true;
+  assert.equal((await updatePassword({ ...input, password: "should-never-save" })).status, "error");
+  assert.equal(password, input.password);
+  sessionActive = false;
+});
+
+test("missing browser verifier is distinguished from expiry", async () => {
+  const original = auth.exchangeCodeForSession;
+  auth.exchangeCodeForSession = async () => ({
+    data: {}, error: { name: "AuthPKCECodeVerifierMissingError", status: 400, code: "pkce_code_verifier_not_found" },
+  });
+  try {
+    const response = await GET(new NextRequest("http://localhost:3000/auth/confirm?code=synthetic&next=/reset-password"));
+    assert.equal(response.headers.get("location"), "http://localhost:3000/reset-password?error=recovery-browser");
+  } finally { auth.exchangeCodeForSession = original; }
+});
+
+test("a stripped email link cannot update the browser's existing account", async () => {
+  sessionActive = true;
+  const before = password;
+  try {
+    assert.equal((await updatePassword({ tokenHash: "", password: "never-saved-synthetic" })).status, "error");
+    assert.equal(password, before);
+  } finally { sessionActive = false; }
+});

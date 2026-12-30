@@ -26,3 +26,10 @@ for (const width of [375, 1280]) {
     expect(errors).toEqual([]);
   });
 }
+
+test("missing browser data gets specific guidance and disables password entry", async ({ page }) => {
+  await page.goto("/reset-password?error=recovery-browser");
+  await expect(page.getByText("Open the link in the original browser")).toBeVisible();
+  await expect(page.getByLabel("New password", { exact: true })).toBeDisabled();
+  await expect(page.getByRole("link", { name: "Request a new recovery link" })).toHaveAttribute("href", "/forgot-password");
+});

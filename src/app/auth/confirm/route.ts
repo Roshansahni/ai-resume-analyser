@@ -28,7 +28,11 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
 
     if (code) {
-      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+      const flowId = searchParams.get("sb_flow_id");
+      const { data, error } = await supabase.auth.exchangeCodeForSession(code, flowId ? { flowId } : undefined);
+      if (error?.code === "pkce_code_verifier_not_found" && next === "/reset-password") {
+        return NextResponse.redirect(new URL("/reset-password?error=recovery-browser", origin));
+      }
 
       if (!error) {
         // Auth JS includes redirectType at runtime, although its public response
