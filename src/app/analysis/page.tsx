@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { isEligibleResume } from "@/lib/resume/eligibility";
+import { ReportTime } from "@/components/analysis/report-time";
 import { DownloadReport } from "@/components/analysis/download-report";
 import { WorkspaceHeader } from "@/components/workspace/workspace-header";
 
@@ -36,16 +37,6 @@ function toStringArray(value: unknown) {
   return Array.isArray(value)
     ? value.filter((item): item is string => typeof item === "string")
     : [];
-}
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(value));
 }
 
 function errorMessage(code?: string) {
@@ -271,13 +262,13 @@ export default async function AnalysisPage({
                 <div className="analysis-report-heading"><div><p className="analysis-eyebrow">A CLOSER LOOK</p><h2>Your resume report</h2><p>Practical insight into the details that matter.</p></div><DownloadReport report={{ filename: selectedResume?.file_name ?? "resume", overall: analysis.ats_score, categoryScores: [{ label: "Keywords", value: analysis.keyword_score }, { label: "Skills", value: analysis.skill_score }, { label: "Experience", value: analysis.experience_score }, { label: "Education", value: analysis.education_score }, { label: "Formatting", value: analysis.formatting_score }, { label: "Projects", value: analysis.project_score }], strengths, weaknesses, suggestions, atsWarnings, matchScore: match?.match_score, matchedSkills, missingSkills }} /></div>
                 <section className="analysis-summary-grid grid gap-5 lg:grid-cols-[0.8fr_1.2fr]" aria-label="Resume score and history">
                   <Card className="analysis-score-card border-cyan-300/30 bg-slate-900/80">
-                    <CardHeader><p className="text-sm text-slate-400">Overall ATS score</p><CardTitle className="text-5xl text-cyan-300">{analysis.ats_score}/100</CardTitle><CardDescription className="text-slate-400">Generated {formatDate(analysis.created_at)}</CardDescription></CardHeader>
+                    <CardHeader><p className="text-sm text-slate-400">Overall ATS score</p><CardTitle className="text-5xl text-cyan-300">{analysis.ats_score}/100</CardTitle><CardDescription className="text-slate-400">Generated <ReportTime value={analysis.created_at} /></CardDescription></CardHeader>
                     <CardContent className="grid grid-cols-1 gap-3 text-sm text-slate-300 sm:grid-cols-2">{[["Keywords", analysis.keyword_score], ["Skills", analysis.skill_score], ["Experience", analysis.experience_score], ["Education", analysis.education_score], ["Formatting", analysis.formatting_score], ["Projects", analysis.project_score]].map(([label, value]) => <div key={String(label)}><div className="mb-1 flex justify-between gap-3"><span>{label}</span><span>{value}/100</span></div><progress className="h-2 w-full accent-cyan-300" aria-label={`${label} score`} value={Number(value) || 0} max={100} /></div>)}</CardContent>
                   </Card>
                   <Card className="border-white/10 bg-slate-900/80">
                     <CardHeader><CardTitle>Analysis history</CardTitle><CardDescription className="text-slate-400">Select an earlier ATS report for this resume.</CardDescription></CardHeader>
                     <CardContent>
-                      {history.length === 0 ? <p className="text-sm text-slate-400">No saved analyses yet.</p> : <div className="space-y-2">{history.map((entry) => <Link key={entry.id} href={`/analysis?resume=${resumeId}&analysis=${entry.id}`} className={`flex items-center justify-between rounded-lg border px-3 py-2 text-sm transition ${entry.id === analysis.id ? "border-cyan-300/50 bg-cyan-300/10" : "border-white/10 hover:bg-white/5"}`}><span className="flex items-center gap-2 text-slate-300"><Clock3 className="size-4 text-cyan-300" /> {formatDate(entry.created_at)}</span><strong className="text-cyan-200">{entry.ats_score}/100</strong></Link>)}</div>}
+                      {history.length === 0 ? <p className="text-sm text-slate-400">No saved analyses yet.</p> : <div className="space-y-2">{history.map((entry) => <Link key={entry.id} href={`/analysis?resume=${resumeId}&analysis=${entry.id}`} className={`flex items-center justify-between rounded-lg border px-3 py-2 text-sm transition ${entry.id === analysis.id ? "border-cyan-300/50 bg-cyan-300/10" : "border-white/10 hover:bg-white/5"}`}><span className="flex items-center gap-2 text-slate-300"><Clock3 className="size-4 text-cyan-300" /> <ReportTime value={entry.created_at} /></span><strong className="text-cyan-200">{entry.ats_score}/100</strong></Link>)}</div>}
                     </CardContent>
                   </Card>
                 </section>
