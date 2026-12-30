@@ -7,6 +7,9 @@ export const metadata: Metadata = {
   description: "Complete the secure AI Resume Analyser password-reset flow.",
 };
 
-export default function ResetPasswordPage() {
-  return <PasswordRecoveryForm mode="reset" />;
+export default async function ResetPasswordPage({ searchParams }: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
+  return <PasswordRecoveryForm mode="reset" recoveryLinkFailed={error === "recovery-link"} />;
 }

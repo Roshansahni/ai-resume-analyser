@@ -73,9 +73,9 @@ export function PasswordRecoveryForm({ mode, recoveryLinkFailed = false }: { mod
         description: result.description,
       });
 
-      if (result.status === "success") {
+      if (result.status === "success" && result.redirectTo) {
         router.refresh();
-        window.setTimeout(() => router.replace("/dashboard"), 850);
+        window.setTimeout(() => router.replace(result.redirectTo!), 850);
       }
     } catch {
       setFeedback({
@@ -179,7 +179,7 @@ export function PasswordRecoveryForm({ mode, recoveryLinkFailed = false }: { mod
                 </Alert>
               ) : null}
 
-              <Button type="submit" className="auth-submit" disabled={isLoading}>
+              <Button type="submit" className="auth-submit" disabled={isLoading || (!isRequest && recoveryLinkFailed)}>
                 {isLoading ? (
                   <><LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> Please wait</>
                 ) : (
@@ -187,6 +187,10 @@ export function PasswordRecoveryForm({ mode, recoveryLinkFailed = false }: { mod
                 )}
               </Button>
             </form>
+
+            {!isRequest && recoveryLinkFailed ? (
+              <p className="auth-alternate"><Link href="/forgot-password" className="auth-alternate-link">Request a new recovery link</Link></p>
+            ) : null}
 
             <p className="auth-alternate">
               Remembered your password?{" "}

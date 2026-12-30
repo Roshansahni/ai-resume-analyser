@@ -79,7 +79,7 @@ tests/                   # Node test-runner regression tests
 
    The migrations create tables, indexes, RLS policies, private Storage for existing files, and improvement tracking. New uploads have an additional PDF/DOCX policy enforced by the application.
 
-4. In Supabase **Authentication → URL Configuration**, add `http://localhost:3000` for development and your Vercel URL for production.
+4. In Supabase **Authentication → URL Configuration**, set the Site URL to the application's canonical origin and allow its `/auth/confirm` URL (also allow `http://localhost:3000/auth/confirm` for local development). Set the optional server-side `APP_URL` to that origin in each environment. In **Authentication → Email Templates → Reset Password**, paste the template from `supabase/templates/recovery.html`. This template uses Supabase's token hash so a fresh recovery link can be opened in a different browser; the server verifies it with Supabase before displaying the reset form. Apply and test these settings in the Supabase dashboard; updating this repository alone does not change your hosted project's email template.
 
 5. Start the application.
 
@@ -136,6 +136,7 @@ NEXT_PUBLIC_SUPABASE_URL
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 OPENAI_API_KEY              # optional; enables model-based verification and AI feedback
 OPENAI_MODEL=gpt-5-mini
+APP_URL                     # canonical application origin, e.g. https://your-app.example
 ```
 
 Redeploy after changing variables, then set the deployed Vercel URL as the Supabase Auth Site URL and redirect URL.
@@ -150,7 +151,7 @@ Redeploy after changing variables, then set the deployed Vercel URL as the Supab
 - AI feedback requires a configured OpenAI account, API billing, and the user's consent to send selected text.
 - Model-generated feedback can vary and can be incorrect; never add a suggested claim unless it is true. A classifier can also reject a valid resume or accept a non-resume.
 - Any process-local rate limiter is per server instance and resets on restart; it is not a shared production quota across serverless instances. For public deployment, use a shared rate limiter or an edge service.
-- Before a broad public release, upgrade the pinned Next.js dependency in a separate regression-tested maintenance change and complete the two-user RLS verification in [DEMO_CHECKLIST.md](DEMO_CHECKLIST.md).
+- Before a broad public release, address the remaining dependency advisories and complete the two-user RLS verification in [DEMO_CHECKLIST.md](DEMO_CHECKLIST.md).
 
 ## Evaluation documents
 

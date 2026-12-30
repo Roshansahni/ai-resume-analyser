@@ -35,6 +35,7 @@ type PasswordRecoveryResult =
       status: "success";
       title: string;
       description: string;
+      redirectTo?: string;
     };
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -49,13 +50,26 @@ function getSafeNextPath(value: string | undefined) {
 }
 
 function getApplicationOrigin(headerList: Headers) {
+  const configuredUrl = process.env.APP_URL?.trim();
+  if (configuredUrl) {
+    const url = new URL(configuredUrl);
+    if (!(["http:", "https:"].includes(url.protocol)) || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
+      throw new Error("APP_URL must be an HTTP(S) origin without credentials, path, query, or fragment.");
+    }
+    return url.origin;
+  }
+
   const host =
     headerList.get("x-forwarded-host") ?? headerList.get("host") ?? "localhost:3000";
   const protocol =
     headerList.get("x-forwarded-proto") ??
     (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
 
-  return new URL(`${protocol}://${host}`).origin;
+  const url = new URL(`${protocol}://${host}`);
+  if (!(["http:", "https:"].includes(url.protocol)) || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
+    throw new Error("Unable to determine a safe application origin.");
+  }
+  return url.origin;
 }
 
 function validateCredentials(input: AuthInput, requiresName: boolean): AuthResult | null {
@@ -294,11 +308,18 @@ export async function updatePassword(input: {
       };
     }
 
-    return {
-      status: "success",
-      title: "Password updated",
-      description: "Your password has been changed. You can continue to your dashboard.",
-    };
+    try {
+      const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+      if (signOutError) {
+        console.error("Password reset sign-out failed", { name: signOutError.name, status: signOutError.status });
+        return { status: "success", title: "Password updated", description: "Your password was changed. Please sign out, then sign in with your new password." };
+      }
+    } catch (error) {
+      console.error("Password reset sign-out failed", { name: error instanceof Error ? error.name : "UnknownError" });
+      return { status: "success", title: "Password updated", description: "Your password was changed. Please sign out, then sign in with your new password." };
+    }
+
+    return { status: "success", title: "Password updated", description: "Your password was changed. Please sign in with your new password.", redirectTo: "/login?password=updated" };
   } catch (error) {
     console.error("Password update failed", {
       name: error instanceof Error ? error.name : "UnknownError",

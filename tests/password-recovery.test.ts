@@ -9,10 +9,10 @@ test("verified recovery links open the password form even without a next paramet
   assert.equal(getConfirmationSuccessPath("/dashboard", "signup"), "/dashboard");
 });
 
-test("recovery callback errors lead back to the password reset request", () => {
-  assert.equal(getConfirmationErrorPath("/reset-password", null), "/forgot-password?error=recovery-link");
-  assert.equal(getConfirmationErrorPath("/dashboard", "recovery"), "/forgot-password?error=recovery-link");
-  assert.equal(getConfirmationErrorPath("/reset-password?step=1", null), "/forgot-password?error=recovery-link");
+test("recovery callback errors stay on the reset page with an explanation", () => {
+  assert.equal(getConfirmationErrorPath("/reset-password", null), "/reset-password?error=recovery-link");
+  assert.equal(getConfirmationErrorPath("/dashboard", "recovery"), "/reset-password?error=recovery-link");
+  assert.equal(getConfirmationErrorPath("/reset-password?step=1", null), "/reset-password?error=recovery-link");
 });
 
 test("other confirmation errors stay on the standard error page", () => {

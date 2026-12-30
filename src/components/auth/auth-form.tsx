@@ -39,7 +39,11 @@ function getSafeNextPath(value: string | null) {
 export function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(
+    mode === "login" && searchParams.get("password") === "updated"
+      ? { type: "success", title: "Password updated", description: "Sign in with your new password." }
+      : null,
+  );
   const [isLoading, setIsLoading] = useState(false);
 
   const isSignup = mode === "signup";
