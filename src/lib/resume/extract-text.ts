@@ -179,6 +179,45 @@ function extractOdtText(buffer: Buffer) {
   return load(withLineBreaks, { xmlMode: true }).root().text();
 }
 
+// Mammoth extracts the body and tables, but omits contact information in
+// referenced Word headers and footers. Read only internal, referenced parts
+// from the same size-checked archive; never follow external relationships.
+function extractDocxHeaderFooterText(buffer: Buffer) {
+  const zip = readSafeZip(buffer, "word/document.xml");
+  if (!zip || !zip.getEntry("word/_rels/document.xml.rels")) return "";
+
+  const doc = load(zip.readAsText("word/document.xml"), { xmlMode: true });
+  const references = new Map<string, "header" | "footer">();
+  doc("w\\:headerReference, w\\:footerReference").each((_, element) => {
+    const id = doc(element).attr("r:id");
+    if (id) references.set(id, element.name.endsWith("headerReference") ? "header" : "footer");
+  });
+
+  const rels = load(zip.readAsText("word/_rels/document.xml.rels"), { xmlMode: true });
+  const entries = new Set<string>();
+  rels("Relationship").each((_, element) => {
+    const relationship = rels(element);
+    const id = relationship.attr("Id") ?? "";
+    const kind = references.get(id);
+    const type = relationship.attr("Type") ?? "";
+    const target = relationship.attr("Target") ?? "";
+    if (!kind || !type.endsWith(`/relationships/${kind}`) || relationship.attr("TargetMode") === "External") return;
+    // Header and footer parts are local files in word/. Reject path tricks and
+    // unrecognised paths rather than resolving outside that directory.
+    const relative = target.startsWith("/word/") ? target.slice(6) : target;
+    if (!/^[A-Za-z0-9_.-]+\.xml$/i.test(relative) || relative.startsWith(".")) return;
+    const path = `word/${relative}`;
+    if (zip.getEntry(path)) entries.add(path);
+  });
+
+  return [...entries].map((entry) => {
+    const part = load(zip.readAsText(entry), { xmlMode: true });
+    part("w\\:tab").replaceWith(" ");
+    part("w\\:br, w\\:cr").replaceWith("\n");
+    return part("w\\:p").toArray().map((paragraph) => part(paragraph).text()).join("\n");
+  }).join("\n");
+}
+
 export async function extractResumeDocument(fileType: ResumeFileType, buffer: Buffer) {
   try {
     let extractedText = "";
@@ -202,7 +241,7 @@ export async function extractResumeDocument(fileType: ResumeFileType, buffer: Bu
         break;
       }
       case "docx":
-        extractedText = (await mammoth.extractRawText({ buffer })).value;
+        extractedText = [extractDocxHeaderFooterText(buffer), (await mammoth.extractRawText({ buffer })).value].filter(Boolean).join("\n\n");
         break;
       case "doc": {
         const document = await new WordExtractor().extract(buffer);
@@ -242,6 +281,9 @@ export async function extractResumeDocument(fileType: ResumeFileType, buffer: Bu
     return { rawText, metrics: { characters: rawText.length, words: rawText.split(/\s+/).filter(Boolean).length, pages, emptyPageRatio: pages && emptyPages !== null ? emptyPages / pages : null } };
   } catch (error) {
     if (error instanceof ResumeExtractionError) throw error;
+    if (fileType === "pdf" && error instanceof Error && error.name === "PasswordException") {
+      throw new ResumeExtractionError("This PDF is password-protected. Remove the password and upload a PDF or DOCX.");
+    }
     console.error("Resume text extraction failed", { fileType, error: error instanceof Error ? error.name : "unknown" });
     throw new ResumeExtractionError(
       "This document could not be read. It may be damaged, password-protected, or unsupported.",

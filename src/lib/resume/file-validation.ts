@@ -39,7 +39,7 @@ export const RESUME_FILE_DEFINITIONS: Record<
   pdf: {
     extensions: ["pdf"],
     mimeType: PDF_MIME_TYPE,
-    acceptedMimeTypes: [PDF_MIME_TYPE],
+    acceptedMimeTypes: [PDF_MIME_TYPE, "application/octet-stream"],
   },
   doc: {
     extensions: ["doc"],
@@ -105,6 +105,7 @@ export function validateNewResumeUpload(fileName: string, fileSize: number, mime
   if (!Number.isFinite(fileSize) || fileSize <= 0) return "This file is empty. Choose a non-empty resume file.";
   if (fileSize > RESUME_DETECTION_CONFIG.maxUploadBytes) return "Your resume must be 5 MB or smaller.";
   const type = getResumeFileType(fileName);
+  if (type === "doc") return "Legacy DOC files are not supported. Export your resume as PDF or DOCX.";
   if (type !== "pdf" && type !== "docx") return "Supported formats: PDF or DOCX.";
   if (!hasCompatibleResumeMimeType(type, mimeType)) return "The file type does not match its extension. Choose the original resume file.";
   return null;
