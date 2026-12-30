@@ -33,3 +33,12 @@ test("missing browser data gets specific guidance and disables password entry", 
   await expect(page.getByLabel("New password", { exact: true })).toBeDisabled();
   await expect(page.getByRole("link", { name: "Request a new recovery link" })).toHaveAttribute("href", "/forgot-password");
 });
+
+test("a missing or non-recovery session cannot submit a password", async ({ page }) => {
+  for (const hash of ["", "#type=signup&access_token=mock&refresh_token=mock"]) {
+    await page.goto("/auth/confirm?next=%2Freset-password" + hash);
+    await expect(page.getByText("This recovery link could not be verified")).toBeVisible();
+    await expect(page.locator("#password")).toBeDisabled();
+    expect(new URL(page.url()).hash).toBe("");
+  }
+});

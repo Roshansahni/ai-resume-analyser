@@ -42,7 +42,7 @@ const auth = {
 };
 
 loader._load = function (...args: unknown[]) {
-  if (args[0] === "@/lib/supabase/server") return { createClient: async () => ({ auth }) };
+  if (args[0] === "@/lib/supabase/server") return { createClient: async () => ({ auth }), createRecoveryClient: () => ({ auth }) };
   if (args[0] === "next/headers") return { headers: async () => new Headers({ host: "localhost:3000" }) };
   return originalLoad.apply(loader, args);
 };
@@ -157,4 +157,9 @@ test("a stripped email link cannot update the browser's existing account", async
     assert.equal((await updatePassword({ tokenHash: "", password: "never-saved-synthetic" })).status, "error");
     assert.equal(password, before);
   } finally { sessionActive = false; }
+});
+
+test("the default email callback carries its fragment to the reset page without a verifier", async () => {
+  const response = await GET(new NextRequest("http://localhost:3000/auth/confirm?next=%2Freset-password"));
+  assert.equal(response.headers.get("location"), "http://localhost:3000/reset-password?recovery=session");
 });

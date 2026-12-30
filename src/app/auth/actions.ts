@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createRecoveryClient } from "@/lib/supabase/server";
 
 type AuthInput = {
   email: string;
@@ -232,7 +232,7 @@ export async function requestPasswordReset(input: {
   }
 
   try {
-    const supabase = await createClient();
+    const supabase = createRecoveryClient();
     const headerList = await headers();
     const redirectTo = `${getApplicationOrigin(headerList)}/auth/confirm?next=${encodeURIComponent("/reset-password")}`;
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
@@ -272,6 +272,7 @@ export async function requestPasswordReset(input: {
 export async function updatePassword(input: {
   password: string;
   tokenHash?: string;
+  recoverySession?: { access_token: string; refresh_token: string };
 }): Promise<PasswordRecoveryResult> {
   if (input.password.length < 8) {
     return {
@@ -282,7 +283,21 @@ export async function updatePassword(input: {
   }
 
   try {
-    const supabase = await createClient();
+    const session = input.recoverySession;
+    const supabase = session !== undefined ? createRecoveryClient() : await createClient();
+    if (session !== undefined) {
+      const invalid = {
+        status: "error" as const,
+        title: "This recovery link could not be verified",
+        description: "Request a new link and use the most recent email.",
+      };
+      if (!session?.access_token || !session.refresh_token || input.tokenHash !== undefined) return invalid;
+      // Check with Auth before setSession so expired links cannot refresh themselves.
+      const verified = await supabase.auth.getUser(session.access_token);
+      if (verified.error || !verified.data.user) return invalid;
+      const result = await supabase.auth.setSession(session);
+      if (result.error || result.data.user?.id !== verified.data.user.id) return invalid;
+    }
     // Verify only on explicit submission. A mail preview must never redeem the link.
     if (input.tokenHash !== undefined) {
       if (!input.tokenHash || input.tokenHash.length > 512) {
@@ -323,7 +338,7 @@ export async function updatePassword(input: {
     }
 
     try {
-      const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+      const { error: signOutError } = await supabase.auth.signOut({ scope: session ? "global" : "local" });
       if (signOutError) {
         console.error("Password reset sign-out failed", { name: signOutError.name, status: signOutError.status });
         return { status: "success", title: "Password updated", description: "Your password was changed. Please sign out, then sign in with your new password." };

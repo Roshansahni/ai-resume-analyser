@@ -24,6 +24,14 @@ export async function GET(request: NextRequest) {
   const type = searchParams.get("type") as EmailOtpType | null;
   const next = getSafeNextPath(searchParams.get("next"));
 
+  // The URL fragment is visible only to the browser. A redirect without a
+  // fragment preserves it without putting credentials in a request URL.
+  if (next === "/reset-password" && !code && !tokenHash && !searchParams.has("error")) {
+    return NextResponse.redirect(new URL("/reset-password?recovery=session", origin), {
+      headers: { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
+    });
+  }
+
   try {
     const supabase = await createClient();
 

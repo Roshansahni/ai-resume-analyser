@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, FileSearch, LoaderCircle, ShieldCheck, Sparkles } from "lucide-react";
 
@@ -34,6 +34,25 @@ export function PasswordRecoveryForm({ mode, recoveryLinkFailed = false, missing
   } : null);
   const [isLoading, setIsLoading] = useState(false);
   const isRequest = mode === "request";
+
+  const credentials = useRef<URLSearchParams | null>(null);
+  const [invalidSession, setInvalidSession] = useState(false);
+  useEffect(() => {
+    if (isRequest || credentials.current) return;
+    const fragment = new URLSearchParams(window.location.hash.slice(1));
+    credentials.current = fragment;
+    if (window.location.hash) {
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    }
+    if (new URLSearchParams(window.location.search).get("recovery") === "session" &&
+        (fragment.get("type") !== "recovery" || !fragment.get("access_token") || !fragment.get("refresh_token"))) {
+      queueMicrotask(() => {
+        setInvalidSession(true);
+        setFeedback({ type: "error", title: "This recovery link could not be verified",
+          description: "Request a new link and open the latest email. Keep this window open until you finish." });
+      });
+    }
+  }, [isRequest]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -68,14 +87,15 @@ export function PasswordRecoveryForm({ mode, recoveryLinkFailed = false, missing
         return;
       }
 
-      const fragment = new URLSearchParams(window.location.hash.slice(1));
-      // A stripped email fragment must never fall back to a signed-in account.
-      const fromEmail = new URLSearchParams(window.location.search).get("recovery") === "email";
-      const tokenHash = fragment.get("token_hash") ?? (fromEmail ? "" : undefined);
-      const result = await updatePassword({ password, tokenHash });
-      if (result.status === "success" && tokenHash) {
-        window.history.replaceState(window.history.state, "", window.location.pathname);
-      }
+      const fragment = credentials.current;
+      const mode = new URLSearchParams(window.location.search).get("recovery");
+      const result = mode === "session"
+        ? await updatePassword({ password, recoverySession: {
+            access_token: fragment?.get("type") === "recovery" ? fragment.get("access_token") ?? "" : "",
+            refresh_token: fragment?.get("refresh_token") ?? "",
+          } })
+        : await updatePassword({ password, tokenHash: fragment?.get("token_hash") ?? (mode === "email" ? "" : undefined) });
+      if (result.status === "success") credentials.current = new URLSearchParams();
       setFeedback({
         type: result.status === "error" ? "error" : "success",
         title: result.title,
@@ -151,7 +171,7 @@ export function PasswordRecoveryForm({ mode, recoveryLinkFailed = false, missing
                   />
                 </div>
               ) : (
-                <fieldset disabled={recoveryLinkFailed} className="grid gap-5">
+                <fieldset disabled={recoveryLinkFailed || invalidSession} className="grid gap-5">
                   <div className="space-y-2">
                     <Label htmlFor="password" className="auth-label">New password</Label>
                     <Input
@@ -188,7 +208,7 @@ export function PasswordRecoveryForm({ mode, recoveryLinkFailed = false, missing
                 </Alert>
               ) : null}
 
-              <Button type="submit" className="auth-submit" disabled={isLoading || (!isRequest && recoveryLinkFailed)}>
+              <Button type="submit" className="auth-submit" disabled={isLoading || (!isRequest && (recoveryLinkFailed || invalidSession))}>
                 {isLoading ? (
                   <><LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> Please wait</>
                 ) : (
@@ -197,7 +217,7 @@ export function PasswordRecoveryForm({ mode, recoveryLinkFailed = false, missing
               </Button>
             </form>
 
-            {!isRequest && recoveryLinkFailed ? (
+            {!isRequest && (recoveryLinkFailed || invalidSession) ? (
               <p className="auth-alternate"><Link href="/forgot-password" className="auth-alternate-link">Request a new recovery link</Link></p>
             ) : null}
 
